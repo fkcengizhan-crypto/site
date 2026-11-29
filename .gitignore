@@ -1,0 +1,24 @@
+# Bağımlılıklar ve derleme çıktıları
+node_modules/
+dist/
+.vite/
+coverage/
+
+# Test çıktıları
+playwright-report/
+test-results/
+blob-report/
+
+# Ortam ve editör
+.env
+.env.*
+!.env.example
+*.local
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Geçici
+*.log

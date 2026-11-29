@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f766e" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="PT" />
+    <meta
+      name="description"
+      content="PT — BIST hisse, yatırım fonu, döviz, altın ve kripto portföy takibi. Veriler yalnızca tarayıcınızda saklanır."
+    />
+    <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>PT — Portföy Takip</title>
+    <script>
+      // Tema, ilk boyamadan önce uygulanır: koyu modda beyaz parlama olmaz.
+      try {
+        var saved = JSON.parse(localStorage.getItem('pt.state.v1') || '{}');
+        var settings = saved.settings || {};
+        var mode = settings.theme || 'system';
+        var dark =
+          mode === 'dark' ||
+          (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        if (settings.accent) document.documentElement.dataset.accent = settings.accent;
+      } catch (error) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>
+      <p style="font-family: system-ui; padding: 24px">
+        PT portföy takibi için JavaScript gerekir. Tarayıcı ayarlarından JavaScript'i açın.
+      </p>
+    </noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
