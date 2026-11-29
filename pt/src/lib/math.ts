@@ -7,26 +7,29 @@ import type {
   Portfolio,
 } from './types';
 
+/** Varlık listelerinin varsayılan sırası: TL → Mevduat → Döviz → Altın → Kripto → Hisse → Fon. */
 export const CATEGORY_ORDER: Category[] = [
-  'stock',
-  'fund',
+  'cash',
+  'deposit',
   'fx',
   'gold',
   'crypto',
+  'stock',
+  'fund',
   'bond',
   'other',
-  'cash',
 ];
 
 export const CATEGORY_COLOR: Record<Category, string> = {
-  stock: '#3b82f6',
-  fund: '#8b5cf6',
+  cash: '#22c55e',
+  deposit: '#0d9488',
   fx: '#0ea5e9',
   gold: '#f59e0b',
   crypto: '#f97316',
+  stock: '#3b82f6',
+  fund: '#8b5cf6',
   bond: '#14b8a6',
   other: '#64748b',
-  cash: '#22c55e',
 };
 
 export interface AssetView {

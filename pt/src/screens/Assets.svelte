@@ -7,6 +7,7 @@
     currencySymbol,
     fmtCompact,
     fmtDate,
+    fmtMoney,
     fmtPct,
     fmtPctPlain,
     fmtQty,
@@ -20,7 +21,7 @@
     type AssetView,
     type Totals,
   } from '../lib/math';
-  import type { Category, Holding } from '../lib/types';
+  import type { Asset, Category, Holding } from '../lib/types';
   import Icon from '../components/Icon.svelte';
   import Money from '../components/Money.svelte';
   import Donut from '../components/Donut.svelte';
@@ -60,6 +61,7 @@
   let expanded = $state<string | null>(null);
 
   let addOpen = $state(false);
+  let addSeed = $state<string | null>(null);
   let portfolioOpen = $state(false);
   let portfolioName = $state('');
   let portfolioError = $state('');
@@ -178,6 +180,66 @@
     app.state.portfolios.filter((portfolio) => portfolio.includeInTotal === false).length,
   );
 
+  /**
+   * Portföyde olmayan varlıklar listenin devamında gelir; sıra
+   * TL → Mevduat → Döviz → Altın → Kripto → Hisse → Fon.
+   */
+  const heldIds = $derived(new Set(views.map((view) => view.asset.id)));
+  const MARKET_PAGE = 12;
+  const MARKET_STEP = 30;
+  let marketLimits = $state<Record<string, number>>({});
+
+  const marketRows = $derived.by(() => {
+    if (groupMode !== 'none') return [];
+    const q = fold(query.trim());
+    return app.assets
+      .filter((asset) => !heldIds.has(asset.id))
+      .filter((asset) => category === 'all' || asset.category === category)
+      .filter(
+        (asset) =>
+          !q ||
+          fold(asset.symbol).includes(q) ||
+          fold(asset.name).includes(q) ||
+          fold(asset.sector ?? '').includes(q),
+      )
+      .sort((a, b) => {
+        const order =
+          CATEGORY_ORDER.indexOf(a.category) - CATEGORY_ORDER.indexOf(b.category);
+        return order !== 0 ? order : a.symbol.localeCompare(b.symbol, 'tr');
+      });
+  });
+  /** Piyasa satırları, kategori başlıkları altında sıralı; her kategori kendi sayfasında. */
+  const visibleMarketGroups = $derived.by(() => {
+    const map = new Map<Category, Asset[]>();
+    for (const asset of marketRows) {
+      const list = map.get(asset.category);
+      if (list) list.push(asset);
+      else map.set(asset.category, [asset]);
+    }
+    return CATEGORY_ORDER.filter((cat) => map.has(cat)).map((cat) => {
+      const all = map.get(cat) ?? [];
+      const limit = marketLimits[cat] ?? MARKET_PAGE;
+      return {
+        category: cat,
+        assets: all.slice(0, limit),
+        total: all.length,
+        limit,
+      };
+    });
+  });
+
+  /** Kategori çipleri piyasadaki tüm varlıkları saysın. */
+  const filterCategories = $derived.by(() => {
+    const counts = new Map<Category, number>();
+    for (const asset of app.assets) {
+      counts.set(asset.category, (counts.get(asset.category) ?? 0) + 1);
+    }
+    return CATEGORY_ORDER.filter((cat) => (counts.get(cat) ?? 0) > 0).map((cat) => ({
+      category: cat,
+      count: counts.get(cat) ?? 0,
+    }));
+  });
+
   const groups = $derived.by((): AssetGroup[] => {
     if (groupMode === 'none') {
       return [
@@ -252,11 +314,13 @@
   function pickCategory(next: Category | 'all'): void {
     category = category === next ? 'all' : next;
     expanded = null;
+    marketLimits = {};
   }
 
   function setStatus(next: StatusFilter): void {
     status = next;
     expanded = null;
+    marketLimits = {};
   }
 
   function resetFilters(): void {
@@ -264,6 +328,14 @@
     category = 'all';
     status = 'all';
     expanded = null;
+    marketLimits = {};
+  }
+
+  function showMoreMarket(cat: Category): void {
+    marketLimits = {
+      ...marketLimits,
+      [cat]: (marketLimits[cat] ?? MARKET_PAGE) + MARKET_STEP,
+    };
   }
 
   function selectPortfolio(id: string): void {
@@ -314,8 +386,9 @@
     deleteTarget = null;
   }
 
-  function openAdd(): void {
+  function openAdd(seed?: string): void {
     if (app.state.portfolios.length === 0) app.createPortfolio('Ana Portföy');
+    addSeed = seed ?? null;
     addOpen = true;
   }
 
@@ -382,7 +455,7 @@
             {t(lang, 'assets.allPortfolios')}
           </button>
         {/if}
-        <button class="btn btn-primary" onclick={openAdd}>
+        <button class="btn btn-primary" onclick={() => openAdd()}>
           <Icon name="plus" size={16} />
           {t(lang, 'assets.add')}
         </button>
@@ -590,6 +663,7 @@
           class="input"
           type="search"
           bind:value={query}
+          oninput={() => (marketLimits = {})}
           placeholder={t(lang, 'assets.searchPlaceholder')}
           aria-label={t(lang, 'common.search')}
         />
@@ -639,7 +713,7 @@
           <option value="portfolio">{t(lang, 'assets.groupPortfolio')}</option>
           <option value="category">{t(lang, 'assets.groupCategory')}</option>
         </select>
-        <button class="btn btn-primary btn-sm" onclick={openAdd}>
+        <button class="btn btn-primary btn-sm" onclick={() => openAdd()}>
           <Icon name="plus" size={15} />
           <span class="hide-sm">{t(lang, 'assets.add')}</span>
         </button>
@@ -651,7 +725,7 @@
         <button class="chip" class:active={category === 'all'} onclick={() => pickCategory('all')}>
           {t(lang, 'common.all')}
         </button>
-        {#each categoryStats as stat (stat.category)}
+        {#each filterCategories as stat (stat.category)}
           <button
             class="chip"
             class:active={category === stat.category}
@@ -1005,7 +1079,111 @@
   </div>
 {/if}
 
-<AddAssetModal open={addOpen} onclose={() => (addOpen = false)} />
+{#if visibleMarketGroups.length > 0}
+  <section class="card flush">
+    <div class="card-head market-card-head">
+      <div class="col" style="gap:1px">
+        <h2 class="card-title">{t(lang, 'assets.marketTitle')}</h2>
+        <span class="card-sub">{t(lang, 'assets.marketSubtitle')}</span>
+      </div>
+      <span class="small dim">{t(lang, 'market.results', { n: marketRows.length })}</span>
+    </div>
+    <div class="market-list">
+      {#each visibleMarketGroups as group (group.category)}
+        <div class="market-group">
+          <div class="market-group-head">
+            <span class="legend-swatch" style={`background:${CATEGORY_COLOR[group.category]}`}></span>
+            <span class="strong">{t(lang, `cat.${group.category}`)}</span>
+            <span class="badge">{group.total}</span>
+          </div>
+          {#each group.assets as asset (asset.id)}
+          <div class="market-row">
+            <a class="market-main" href={`#/asset/${encodeURIComponent(asset.id)}`}>
+              <span
+                class="symbol-badge"
+                style={`background:linear-gradient(140deg, ${CATEGORY_COLOR[asset.category]}, color-mix(in srgb, ${CATEGORY_COLOR[asset.category]} 55%, #000))`}
+              >
+                {badgeText(asset.symbol)}
+              </span>
+              <span class="col grow" style="gap:1px;min-width:0">
+                <span class="strong truncate">{asset.symbol}</span>
+                <span class="tiny dim truncate">{asset.name}</span>
+              </span>
+            </a>
+            <div class="market-quote">
+              <span class="strong num">
+                {fmtMoney(asset.price, 'TL', lang, asset.price < 1 ? 4 : 2)}
+              </span>
+              {#if asset.change != null}
+                <span class="tiny num" class:pos={asset.change > 0} class:neg={asset.change < 0}>
+                  {fmtPct(asset.change, lang)}
+                </span>
+              {:else}
+                <span class="tiny dim">{t(lang, `cat.${asset.category}`)}</span>
+              {/if}
+            </div>
+            <div class="market-meta hide-sm">
+              <span class="tiny dim truncate">
+                {asset.sector ?? t(lang, `cat.${asset.category}`)}
+              </span>
+            </div>
+            <div class="row market-actions">
+              <button
+                class="btn btn-ghost btn-icon btn-sm star-btn"
+                class:on={watched.has(asset.id)}
+                onclick={() => app.toggleWatch(asset.id)}
+                aria-pressed={watched.has(asset.id)}
+                aria-label={t(lang, watched.has(asset.id) ? 'market.unwatch' : 'market.watch')}
+                title={t(lang, watched.has(asset.id) ? 'market.unwatch' : 'market.watch')}
+              >
+                <Icon name="star" size={15} />
+              </button>
+              <button
+                class="btn btn-ghost btn-icon btn-sm"
+                onclick={() => openAdd(asset.id)}
+                aria-label={t(lang, 'market.add')}
+                title={t(lang, 'market.add')}
+              >
+                <Icon name="plus" size={15} />
+              </button>
+              <a
+                class="btn btn-ghost btn-icon btn-sm hide-sm"
+                href={`#/asset/${encodeURIComponent(asset.id)}`}
+                aria-label={t(lang, 'market.detail')}
+                title={t(lang, 'market.detail')}
+              >
+                <Icon name="chevronRight" size={15} />
+              </a>
+            </div>
+          </div>
+        {/each}
+        {#if group.total > group.assets.length}
+          <div class="row" style="justify-content:center;padding:2px 0 4px">
+            <button
+              class="btn btn-ghost btn-sm"
+              onclick={() => showMoreMarket(group.category)}
+            >
+              <Icon name="chevronDown" size={14} />
+              {t(lang, 'market.showMore', {
+                n: Math.min(MARKET_STEP, group.total - group.assets.length),
+              })}
+            </button>
+          </div>
+        {/if}
+        </div>
+      {/each}
+    </div>
+  </section>
+{/if}
+
+<AddAssetModal
+  open={addOpen}
+  onclose={() => {
+    addOpen = false;
+    addSeed = null;
+  }}
+  presetAssetId={addSeed ?? undefined}
+/>
 
 <Modal
   open={editTarget != null}

@@ -14,7 +14,17 @@
   const held = $derived(new Map<string, AssetView>(app.views.map((view) => [view.asset.id, view])));
   const watched = $derived(new Set(app.state.watchlist ?? []));
 
-  const CATEGORIES: Category[] = ['stock', 'fund', 'fx', 'gold', 'crypto', 'bond', 'other', 'cash'];
+  const CATEGORIES: Category[] = [
+    'cash',
+    'deposit',
+    'fx',
+    'gold',
+    'crypto',
+    'stock',
+    'fund',
+    'bond',
+    'other',
+  ];
   const PAGE_SIZE = 100;
 
   let query = $state('');
