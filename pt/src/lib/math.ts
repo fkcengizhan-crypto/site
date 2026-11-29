@@ -7,28 +7,26 @@ import type {
   Portfolio,
 } from './types';
 
-/** Varlık listelerinin varsayılan sırası: TL → Mevduat → Döviz → Altın → Kripto → Hisse → Fon. */
+/** Varlık listelerinin varsayılan sırası: TL → Tahvil → Döviz → Altın → Kripto → Hisse → Fon. */
 export const CATEGORY_ORDER: Category[] = [
   'cash',
-  'deposit',
+  'bond',
   'fx',
   'gold',
   'crypto',
   'stock',
   'fund',
-  'bond',
   'other',
 ];
 
 export const CATEGORY_COLOR: Record<Category, string> = {
   cash: '#22c55e',
-  deposit: '#0d9488',
+  bond: '#14b8a6',
   fx: '#0ea5e9',
   gold: '#f59e0b',
   crypto: '#f97316',
   stock: '#3b82f6',
   fund: '#8b5cf6',
-  bond: '#14b8a6',
   other: '#64748b',
 };
 
@@ -252,6 +250,32 @@ export function taxOf(trade: ClosedTrade): number {
 
 export function netOf(trade: ClosedTrade): number {
   return grossOf(trade) - taxOf(trade);
+}
+
+export interface HistoryPoint {
+  /** YYYY-MM-DD */
+  d: string;
+  /** Birikimli net K/Z (TL). */
+  v: number;
+}
+
+/**
+ * Kapanan işlemleri satış gününe göre toplar ve birikimli net K/Z üretir.
+ * Aynı günün işlemleri tek noktada birleşir; grafik binlerce nokta yerine
+ * günlük bir seri çizer.
+ */
+export function dailyTradeNet(trades: ClosedTrade[]): HistoryPoint[] {
+  const byDay = new Map<string, number>();
+  for (const trade of trades) {
+    if (!trade.sellDate) continue;
+    byDay.set(trade.sellDate, (byDay.get(trade.sellDate) ?? 0) + netOf(trade));
+  }
+  const days = [...byDay.keys()].sort();
+  let cumulative = 0;
+  return days.map((d) => {
+    cumulative += byDay.get(d) ?? 0;
+    return { d, v: cumulative };
+  });
 }
 
 export function tradeStats(trades: ClosedTrade[]): TradeStats {

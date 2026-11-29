@@ -19,13 +19,12 @@ export const APP_VERSION = 1;
 
 const CATEGORIES: Category[] = [
   'cash',
-  'deposit',
+  'bond',
   'fx',
   'gold',
   'crypto',
   'stock',
   'fund',
-  'bond',
   'other',
 ];
 const CURRENCIES: Currency[] = ['TL', 'USD', 'EUR'];
@@ -295,7 +294,6 @@ const FLUTTER_CATEGORY: Record<string, Category> = {
   tahvil: 'bond',
   'tahvil/bono': 'bond',
   nakit: 'cash',
-  mevduat: 'deposit',
   diger: 'other',
   'diğer': 'other',
 };
@@ -304,11 +302,10 @@ const CATEGORY_PREFIX: Record<Category, string> = {
   stock: 'stock',
   fund: 'fund',
   cash: 'cash',
-  deposit: 'deposit',
+  bond: 'market',
   fx: 'market',
   gold: 'market',
   crypto: 'market',
-  bond: 'market',
   other: 'market',
 };
 

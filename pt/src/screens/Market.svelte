@@ -16,13 +16,12 @@
 
   const CATEGORIES: Category[] = [
     'cash',
-    'deposit',
+    'bond',
     'fx',
     'gold',
     'crypto',
     'stock',
     'fund',
-    'bond',
     'other',
   ];
   const PAGE_SIZE = 100;

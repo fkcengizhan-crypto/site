@@ -1,12 +1,11 @@
 export type Category =
   | 'cash'
-  | 'deposit'
+  | 'bond'
   | 'fx'
   | 'gold'
   | 'crypto'
   | 'stock'
   | 'fund'
-  | 'bond'
   | 'other';
 
 export type Currency = 'TL' | 'USD' | 'EUR';

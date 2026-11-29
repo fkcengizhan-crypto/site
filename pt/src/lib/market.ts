@@ -284,17 +284,6 @@ export function buildAssets(
     quote: 'TL',
   });
 
-  // Vadeli/vadesiz mevduat: fiyatı sabit 1 TL, getirisi elle maliyetle girilir.
-  assets.push({
-    id: 'cash:Deposit',
-    symbol: 'MEVDUAT',
-    name: 'Mevduat (TL)',
-    category: 'deposit',
-    price: 1,
-    change: 0,
-    quote: 'TL',
-  });
-
   for (const row of snapshot.market) {
     const isUsd = USD_QUOTED.has(row.k);
     if (isUsd && usd <= 0) continue;

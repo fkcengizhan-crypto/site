@@ -182,7 +182,7 @@
 
   /**
    * Portföyde olmayan varlıklar listenin devamında gelir; sıra
-   * TL → Mevduat → Döviz → Altın → Kripto → Hisse → Fon.
+   * TL → Tahvil → Döviz → Altın → Kripto → Hisse → Fon.
    */
   const heldIds = $derived(new Set(views.map((view) => view.asset.id)));
   const MARKET_PAGE = 12;

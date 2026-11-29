@@ -38,7 +38,10 @@
       max += Math.abs(max) * 0.05 || 1;
     }
     const pad = (max - min) * 0.12;
-    return { min: min - pad, max: max + pad };
+    // Pozitif serilerde sıfırın altına inme; negatif serilerde sıfırı aşma.
+    const lo = min >= 0 ? Math.max(0, min - pad) : min - pad;
+    const hi = max <= 0 ? Math.min(0, max + pad) : max + pad;
+    return { min: lo, max: hi };
   });
 
   const points = $derived(

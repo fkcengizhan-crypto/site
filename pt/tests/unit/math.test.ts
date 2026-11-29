@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CATEGORY_ORDER,
   allocation,
   computeTotals,
+  dailyTradeNet,
   holdingView,
   isFundAsset,
   netOf,
@@ -101,6 +103,47 @@ describe('pozisyon matematiği', () => {
     const slices = allocation(viewsFor(state, [stock, fund]));
     expect(slices).toHaveLength(2);
     expect(slices.find((s) => s.category === 'stock')?.pct).toBeCloseTo((1200 / 1400) * 100);
+  });
+});
+
+describe('kategori sırası', () => {
+  it('TL ve Tahvil başta, Mevduat yok', () => {
+    expect(CATEGORY_ORDER.slice(0, 4)).toEqual(['cash', 'bond', 'fx', 'gold']);
+    expect(CATEGORY_ORDER).not.toContain('deposit');
+  });
+});
+
+describe('tarihsel işlem serisi', () => {
+  const base: ClosedTrade = {
+    id: 'a',
+    assetId: 'stock:TEST',
+    symbol: 'TEST',
+    name: 'Test',
+    category: 'stock',
+    portfolioId: 'p1',
+    portfolioName: 'Ana',
+    qty: 10,
+    buyPrice: 10,
+    sellPrice: 12,
+    buyDate: '2026-01-01',
+    sellDate: '2026-01-02',
+    taxRate: 0,
+  };
+
+  it('aynı günü tek noktada toplar ve biriktirir', () => {
+    const points = dailyTradeNet([
+      base,
+      { ...base, id: 'b', sellPrice: 8 },
+      { ...base, id: 'c', sellDate: '2026-01-03', sellPrice: 15 },
+    ]);
+    expect(points).toEqual([
+      { d: '2026-01-02', v: 0 },
+      { d: '2026-01-03', v: 50 },
+    ]);
+  });
+
+  it('satış tarihi olmayan işlemi atlar', () => {
+    expect(dailyTradeNet([{ ...base, sellDate: '' }])).toEqual([]);
   });
 });
 

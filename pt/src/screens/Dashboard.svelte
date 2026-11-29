@@ -2,9 +2,17 @@
   import { app } from '../lib/store.svelte';
   import { ui } from '../lib/ui.svelte';
   import { t, unit } from '../lib/i18n';
-  import { badgeText, fmtCompact, fmtDateShort, fmtPct, fmtPctPlain } from '../lib/format';
-  import { CATEGORY_COLOR, pnlClass, topMovers } from '../lib/math';
-  import type { Fundamentals, Period } from '../lib/types';
+  import { badgeText, fmtCompact, fmtDateShort, fmtMoney, fmtPct, fmtPctPlain, todayIso } from '../lib/format';
+  import {
+    CATEGORY_COLOR,
+    computeTotals,
+    dailyTradeNet,
+    pnlClass,
+    topMovers,
+    viewsFor,
+    type HistoryPoint,
+  } from '../lib/math';
+  import type { Period } from '../lib/types';
   import Money from '../components/Money.svelte';
   import Icon from '../components/Icon.svelte';
   import Donut from '../components/Donut.svelte';
@@ -15,7 +23,7 @@
   const totals = $derived(app.totals);
   const loading = $derived(!app.ready || (app.marketStatus === 'loading' && app.assets.length === 0));
 
-  let period = $state<Period>('1m');
+  let period = $state<Period>('all');
 
   const PERIOD_DAYS: Record<Period, number> = {
     '1d': 1,
@@ -24,66 +32,47 @@
     '3m': 90,
     '6m': 180,
     '1y': 365,
-    all: 1095,
-  };
-
-  const RETURN_KEY: Record<Period, keyof Fundamentals> = {
-    '1d': 'r1h',
-    '1w': 'r1h',
-    '1m': 'r1a',
-    '3m': 'r3a',
-    '6m': 'r6a',
-    '1y': 'r1y',
-    all: 'r3y',
+    all: 36500,
   };
 
   const periods: Period[] = ['1w', '1m', '3m', '6m', '1y', 'all'];
 
-  function weightedReturn(p: Period): number {
-    if (p === '1d') return totals.dailyPct;
-    let sum = 0;
-    let weight = 0;
-    for (const view of app.totalViews) {
-      const raw = view.asset.fundamentals?.[RETURN_KEY[p]];
-      if (typeof raw === 'number' && Number.isFinite(raw)) {
-        sum += raw * view.value;
-        weight += view.value;
-      }
-    }
-    if (weight <= 0) return 0;
-    const value = sum / weight;
-    return value <= -95 ? 0 : value;
-  }
+  /**
+   * Açık pozisyonların K/Z'si grafiğin son noktasına eklenir; böylece
+   * "tarihsel değişim" açık pozisyonlarla kapanır. Dönem seçilince seri
+   * sıfırdan başlar, "Tümü" ise ilk işlemden bugüne birikir.
+   */
+  const openPl = $derived(computeTotals(viewsFor(app.state, app.assets)).pl);
 
   const history = $derived.by(() => {
-    const total = totals.value;
-    if (total <= 0) return { values: [] as number[], labels: [] as string[], estimated: false };
-    const days = PERIOD_DAYS[period];
+    const today = todayIso();
     const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - days);
+    cutoff.setDate(cutoff.getDate() - PERIOD_DAYS[period]);
     const cutoffIso = cutoff.toISOString().slice(0, 10);
-    const snaps = app.state.snapshots.filter((s) => s.d >= cutoffIso);
-    if (snaps.length >= 3) {
-      return {
-        values: snaps.map((s) => s.v),
-        labels: snaps.map((s) => fmtDateShort(s.d, lang)),
-        estimated: false,
-      };
-    }
-    const rate = weightedReturn(period);
-    const end = total;
-    const start = end / (1 + rate / 100);
-    const count = 26;
-    const values = Array.from(
-      { length: count },
-      (_, i) => start + (end - start) * (i / (count - 1)),
+    const closed = app.state.closedTrades.filter(
+      (trade) => trade.sellDate && trade.sellDate <= today,
     );
-    const labels = Array.from({ length: count }, (_, i) => {
-      const date = new Date();
-      date.setDate(date.getDate() - Math.round(days * (1 - i / (count - 1))));
-      return fmtDateShort(date.toISOString().slice(0, 10), lang);
-    });
-    return { values, labels, estimated: true };
+    const trades =
+      period === 'all'
+        ? closed
+        : closed.filter((trade) => trade.sellDate >= cutoffIso);
+    const daily = dailyTradeNet(trades);
+    const points: HistoryPoint[] = [];
+    // Seçili dönem sıfırdan başlar: kesim tarihindeki değişim 0 kabul edilir.
+    if (period !== 'all') points.push({ d: cutoffIso, v: 0 });
+    points.push(
+      ...daily.filter((point) => point.d !== today && point.d > cutoffIso),
+    );
+    const realized = daily.length > 0 ? daily[daily.length - 1].v : 0;
+    points.push({ d: today, v: realized + openPl });
+    if (points.length < 2) {
+      return { values: [] as number[], labels: [] as string[], last: 0 };
+    }
+    return {
+      values: points.map((point) => point.v),
+      labels: points.map((point) => fmtDateShort(point.d, lang)),
+      last: points[points.length - 1].v,
+    };
   });
 
   const movers = $derived(topMovers(app.totalViews, 4));
@@ -203,9 +192,9 @@
     <section class="card">
       <div class="card-head">
         <div class="col" style="gap:1px">
-          <h2 class="card-title">{t(lang, 'dash.valueChart')}</h2>
+          <h2 class="card-title">{t(lang, 'dash.historyChart')}</h2>
           <span class="card-sub">
-            {history.estimated ? t(lang, 'common.estimated') : `${history.values.length} ${t(lang, 'settings.history')}`}
+            {t(lang, 'dash.historySubtitle', { n: app.state.closedTrades.length })}
           </span>
         </div>
         <div class="segmented" role="tablist" aria-label={t(lang, 'trades.period')}>
@@ -227,13 +216,12 @@
         <LineChart
           values={history.values}
           labels={history.labels}
-          formatValue={(v) => fmtCompact(v, lang)}
+          formatValue={(v) => fmtMoney(v, 'TL', lang, 0)}
+          color={history.last >= 0 ? 'var(--pos)' : 'var(--neg)'}
         />
-        {#if history.estimated}
-          <p class="tiny dim" style="margin-top:10px">{t(lang, 'dash.estimatedNote')}</p>
-        {/if}
+        <p class="tiny dim" style="margin-top:10px">{t(lang, 'dash.historyNote')}</p>
       {:else}
-        <p class="small muted" style="padding:24px 0">{t(lang, 'dash.estimatedNote')}</p>
+        <p class="small muted" style="padding:24px 0">{t(lang, 'dash.historyEmpty')}</p>
       {/if}
     </section>
 
