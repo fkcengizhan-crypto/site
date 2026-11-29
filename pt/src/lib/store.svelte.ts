@@ -11,6 +11,7 @@ import {
   type Totals,
 } from './math';
 import {
+  assetPrefix,
   clearState,
   defaultState,
   loadState,
@@ -20,6 +21,7 @@ import {
   saveState,
   STORAGE_KEY,
   uid,
+  type ResolvedAsset,
 } from './persistence';
 import { todayIso } from './format';
 import type {
@@ -27,6 +29,7 @@ import type {
   Asset,
   Category,
   ClosedTrade,
+  Currency,
   Holding,
   MarketSnapshot,
   Portfolio,
@@ -64,12 +67,24 @@ class AppStore {
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
 
   assetIndex = $derived(new Map(this.assets.map((asset) => [asset.id, asset])));
-  views = $derived(viewsFor(this.state, this.assets, this.state.selectedPortfolio));
-  totals = $derived(computeTotals(this.views));
-  slices = $derived(allocation(this.views));
+  views = $derived(viewsFor(this.state, this.assets, this.state.selectedPortfolios));
+  /**
+   * Toplamların kaynağı: açık seçim varsa o portföyler, yoksa yalnızca
+   * "toplama dahil" işaretli portföyler.
+   */
+  totalViews = $derived.by(() => {
+    const selected = this.state.selectedPortfolios.filter((id) => id !== '_all');
+    if (selected.length > 0) return this.views;
+    const included = new Set(
+      this.state.portfolios.filter((p) => p.includeInTotal !== false).map((p) => p.id),
+    );
+    return this.views.filter((view) => included.has(view.portfolioId));
+  });
+  totals = $derived(computeTotals(this.totalViews));
+  slices = $derived(allocation(this.totalViews));
   portfolioViews = $derived(
     this.state.portfolios.map((portfolio) => {
-      const list = viewsFor(this.state, this.assets, portfolio.id);
+      const list = viewsFor(this.state, this.assets, [portfolio.id]);
       return { portfolio, views: list, totals: computeTotals(list) };
     }),
   );
@@ -108,6 +123,20 @@ class AppStore {
 
   togglePrivacy(): void {
     this.updateSettings({ privacy: !this.state.settings.privacy });
+  }
+
+  /** İzleme listesine ekler/çıkarır; yeni durumu döndürür. */
+  toggleWatch(assetId: string): boolean {
+    const set = new Set(this.state.watchlist ?? []);
+    if (set.has(assetId)) set.delete(assetId);
+    else set.add(assetId);
+    this.state.watchlist = [...set];
+    this.persist();
+    return set.has(assetId);
+  }
+
+  isWatched(assetId: string): boolean {
+    return (this.state.watchlist ?? []).includes(assetId);
   }
 
   showToast(text: string, kind: ToastMessage['kind'] = 'ok'): void {
@@ -169,7 +198,7 @@ class AppStore {
 
   syncSnapshot(): void {
     if (this.assets.length === 0) return;
-    const all = viewsFor(this.state, this.assets, '_all');
+    const all = viewsFor(this.state, this.assets);
     const total = computeTotals(all).value;
     if (total <= 0) return;
     this.state.snapshots = recordSnapshot(this.state.snapshots, total, todayIso());
@@ -177,14 +206,44 @@ class AppStore {
   }
 
   selectPortfolio(id: string): void {
-    this.state.selectedPortfolio = id;
+    this.state.selectedPortfolios = id === '_all' ? [] : [id];
+    this.persist();
+  }
+
+  /** Çoklu portföy filtresi: seçiliyse çıkarır, değilse ekler. */
+  togglePortfolio(id: string): void {
+    const current = this.state.selectedPortfolios.filter((x) => x !== '_all');
+    this.state.selectedPortfolios = current.includes(id)
+      ? current.filter((x) => x !== id)
+      : [...current, id];
+    this.persist();
+  }
+
+  selectAllPortfolios(): void {
+    this.state.selectedPortfolios = [];
+    this.persist();
+  }
+
+  isPortfolioSelected(id: string): boolean {
+    const selected = this.state.selectedPortfolios;
+    return selected.length === 0 || selected.includes('_all') || selected.includes(id);
+  }
+
+  isAllPortfolios(): boolean {
+    const selected = this.state.selectedPortfolios;
+    return selected.length === 0 || selected.includes('_all');
+  }
+
+  setPortfolioIncluded(id: string, included: boolean): void {
+    const portfolio = this.state.portfolios.find((p) => p.id === id);
+    if (!portfolio) return;
+    portfolio.includeInTotal = included;
     this.persist();
   }
 
   createPortfolio(name: string): Portfolio {
     const portfolio = newPortfolio(name);
     this.state.portfolios.push(portfolio);
-    this.state.selectedPortfolio = portfolio.id;
     this.persist();
     return portfolio;
   }
@@ -198,7 +257,7 @@ class AppStore {
 
   deletePortfolio(id: string): void {
     this.state.portfolios = this.state.portfolios.filter((p) => p.id !== id);
-    if (this.state.selectedPortfolio === id) this.state.selectedPortfolio = '_all';
+    this.state.selectedPortfolios = this.state.selectedPortfolios.filter((p) => p !== id);
     this.persist();
   }
 
@@ -347,11 +406,34 @@ class AppStore {
   }
 
   /** 1 birim seçili para biriminin TL karşılığı. */
-  rateFor(currency: import('./types').Currency): number {
+  rateFor(currency: Currency): number {
     if (currency === 'TL') return 1;
     const key = currency === 'USD' ? 'market:Dolar' : 'market:Euro';
     const price = this.assetIndex.get(key)?.price;
     return price && price > 0 ? price : 1;
+  }
+
+  /**
+   * Flutter yedeğindeki `kod` + `tip` çiftini mevcut varlıklarla eşler.
+   * Önce birebir kimlik, sonra sembol/ad karşılaştırması.
+   */
+  resolveAsset(category: Category, code: string): ResolvedAsset | null {
+    const trimmed = code.trim();
+    if (!trimmed) return null;
+    const direct = this.assetIndex.get(`${assetPrefix(category)}:${trimmed}`);
+    if (direct) return { id: direct.id, name: direct.name };
+
+    const normalize = (value: string) =>
+      value.toLocaleLowerCase('tr').replace(/[^a-z0-9çğıöşü]/g, '');
+    const target = normalize(trimmed);
+    if (!target) return null;
+    for (const asset of this.assets) {
+      if (asset.category !== category) continue;
+      if (normalize(asset.symbol) === target || normalize(asset.name) === target) {
+        return { id: asset.id, name: asset.name };
+      }
+    }
+    return null;
   }
 
   categoryCounts(): Map<Category, number> {
@@ -363,11 +445,11 @@ class AppStore {
   }
 
   viewsForPortfolio(portfolioId: string): AssetView[] {
-    return viewsFor(this.state, this.assets, portfolioId);
+    return viewsFor(this.state, this.assets, [portfolioId]);
   }
 
   viewsForAsset(assetId: string): AssetView[] {
-    return viewsFor(this.state, this.assets, '_all').filter((view) => view.asset.id === assetId);
+    return viewsFor(this.state, this.assets).filter((view) => view.asset.id === assetId);
   }
 
   get storageKey(): string {

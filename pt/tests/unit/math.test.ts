@@ -34,6 +34,7 @@ const fund: Asset = {
 };
 
 const portfolio: Portfolio = {
+  includeInTotal: true,
   id: 'p1',
   name: 'Ana',
   createdAt: 0,
@@ -55,7 +56,8 @@ const state: AppState = {
     privacy: false,
   },
   snapshots: [],
-  selectedPortfolio: '_all',
+  selectedPortfolios: [],
+  watchlist: [],
 };
 
 describe('pozisyon matematiği', () => {

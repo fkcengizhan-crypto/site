@@ -162,17 +162,18 @@ export function viewsForPortfolio(
   return views;
 }
 
-/** `portfolioId === '_all'` ise tüm portföyleri birleştirir. */
+/** Boş dizi veya `'_all'` tüm portföyleri birleştirir; aksi halde seçilenler. */
 export function viewsFor(
   state: AppState,
   assets: Asset[],
-  portfolioId = '_all',
+  portfolioIds: string[] = [],
 ): AssetView[] {
   const map = assetMap(assets);
+  const wanted = portfolioIds.filter((id) => id !== '_all');
   const portfolios =
-    portfolioId === '_all'
+    wanted.length === 0
       ? state.portfolios
-      : state.portfolios.filter((p) => p.id === portfolioId);
+      : state.portfolios.filter((p) => wanted.includes(p.id));
   const views: AssetView[] = [];
   for (const portfolio of portfolios) {
     views.push(...viewsForPortfolio(portfolio, map));

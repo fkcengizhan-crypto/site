@@ -40,10 +40,10 @@
     qty = '1';
     date = todayIso();
     newPortfolio = '';
-    const selectedPortfolio = app.state.selectedPortfolio;
+    const selection = app.state.selectedPortfolios;
     const list = app.state.portfolios;
     portfolioId =
-      selectedPortfolio !== '_all' ? selectedPortfolio : list.length === 1 ? list[0].id : '';
+      selection.length === 1 ? selection[0] : list.length === 1 ? list[0].id : '';
     const preset = presetAssetId ? app.assetById(presetAssetId) : undefined;
     selected = preset ?? null;
     cost = preset ? String(preset.price) : '';

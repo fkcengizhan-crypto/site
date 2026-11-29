@@ -1,7 +1,17 @@
 <script lang="ts">
   import { app } from '../lib/store.svelte';
   import { t, unit } from '../lib/i18n';
-  import { backupPayload, parseBackup, tradesToCsv } from '../lib/persistence';
+  import { backupPayload, parseBackup, tradesToCsv, type ImportResult } from '../lib/persistence';
+  import {
+    SOURCES,
+    actionsUrl,
+    clearToken,
+    dispatchWorkflow,
+    loadToken,
+    repoUrl,
+    saveToken,
+    type WorkflowSource,
+  } from '../lib/github';
   import type { Accent, Currency, Lang, Portfolio, ThemeMode } from '../lib/types';
   import Icon from '../components/Icon.svelte';
   import Modal from '../components/Modal.svelte';
@@ -38,6 +48,11 @@
   let fileInput: HTMLInputElement | undefined = $state();
   let busy = $state(false);
 
+  let pendingImport = $state<ImportResult | null>(null);
+  let token = $state(loadToken());
+  let tokenDraft = $state(loadToken());
+  let running = $state<string | null>(null);
+
   function download(name: string, content: string, type: string): void {
     const blob = new Blob([content], { type });
     const url = URL.createObjectURL(blob);
@@ -71,15 +86,32 @@
     busy = true;
     try {
       const text = await file.text();
-      const next = parseBackup(text);
-      app.importState(next);
-      app.showToast(t(lang, 'settings.imported'));
+      pendingImport = parseBackup(text, (category, code) => app.resolveAsset(category, code));
     } catch {
       app.showToast(t(lang, 'settings.importError'), 'err');
     } finally {
       busy = false;
       input.value = '';
     }
+  }
+
+  function confirmImport(): void {
+    if (!pendingImport) return;
+    const { state, summary } = pendingImport;
+    // Flutter yedeğinde görünüm/para birimi yok; mevcut tercihler korunur.
+    const next =
+      summary.source === 'flutter'
+        ? { ...state, settings: app.state.settings, selectedPortfolios: app.state.selectedPortfolios }
+        : state;
+    app.importState(next);
+    pendingImport = null;
+    app.showToast(
+      t(lang, 'settings.importDone', {
+        p: summary.portfolios,
+        h: summary.holdings,
+        s: summary.trades,
+      }),
+    );
   }
 
   async function refresh(): Promise<void> {
@@ -107,6 +139,39 @@
     app.deletePortfolio(deleteTarget.id);
     deleteTarget = null;
     app.showToast(t(lang, 'settings.portfolioDeleted'));
+  }
+
+  function storeToken(): void {
+    const clean = tokenDraft.trim();
+    if (!clean) return;
+    saveToken(clean);
+    token = clean;
+    app.showToast(t(lang, 'settings.tokenSaved'));
+  }
+
+  function forgetToken(): void {
+    clearToken();
+    token = '';
+    tokenDraft = '';
+    app.showToast(t(lang, 'settings.tokenCleared'));
+  }
+
+  async function runSource(source: WorkflowSource): Promise<void> {
+    if (!token) {
+      window.open(actionsUrl(source), '_blank', 'noopener');
+      app.showToast(t(lang, 'settings.sourceNeedToken'));
+      return;
+    }
+    running = source.repo;
+    try {
+      await dispatchWorkflow(source, token);
+      app.showToast(t(lang, 'settings.sourceDispatched', { name: source.label }));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      app.showToast(t(lang, 'settings.sourceFailed', { error: message }), 'err');
+    } finally {
+      running = null;
+    }
   }
 </script>
 
@@ -259,7 +324,7 @@
         >
           <span
             class="symbol-badge soft"
-            style={app.state.selectedPortfolio === portfolio.id
+            style={app.state.selectedPortfolios.includes(portfolio.id)
               ? 'background:var(--accent);color:var(--accent-contrast)'
               : ''}
           >
@@ -271,9 +336,23 @@
               {portfolio.holdings.length} {unit(lang, 'unit.position', portfolio.holdings.length)}
             </span>
           </span>
-          {#if app.state.selectedPortfolio === portfolio.id}
+          {#if app.state.selectedPortfolios.includes(portfolio.id)}
             <span class="badge accent">{t(lang, 'common.selected')}</span>
           {/if}
+        </button>
+        <button
+          type="button"
+          class="switch"
+          class:on={portfolio.includeInTotal !== false}
+          role="switch"
+          aria-checked={portfolio.includeInTotal !== false}
+          aria-label={`${portfolio.name} — ${t(lang, 'settings.includeInTotal')}`}
+          title={portfolio.includeInTotal !== false
+            ? t(lang, 'settings.includeInTotalOn')
+            : t(lang, 'settings.includeInTotalOff')}
+          onclick={() => app.setPortfolioIncluded(portfolio.id, portfolio.includeInTotal === false)}
+        >
+          <span></span>
         </button>
         <button
           class="btn btn-ghost btn-icon btn-sm"
@@ -351,6 +430,79 @@
 
 <section class="card">
   <div class="card-head">
+    <h2 class="card-title">{t(lang, 'settings.sourceTitle')}</h2>
+    <span class="card-sub">{t(lang, 'settings.sourceHint')}</span>
+  </div>
+
+  <div class="col" style="gap:2px">
+    {#each SOURCES as source (source.repo)}
+      <div class="mover source-row">
+        <div class="col grow" style="gap:1px;min-width:0">
+          <a
+            class="strong truncate"
+            style="font-size:12.5px"
+            href={repoUrl(source)}
+            target="_blank"
+            rel="noreferrer noopener"
+          >
+            {source.label}
+          </a>
+          <span class="tiny dim truncate">{source.detail}</span>
+        </div>
+        <a
+          class="btn btn-ghost btn-sm"
+          href={actionsUrl(source)}
+          target="_blank"
+          rel="noreferrer noopener"
+          title={t(lang, 'settings.sourceOpen')}
+        >
+          <Icon name="external" size={14} />
+          {t(lang, 'settings.sourceOpen')}
+        </a>
+        <button
+          class="btn btn-sm btn-primary"
+          onclick={() => runSource(source)}
+          disabled={running === source.repo}
+        >
+          <Icon name="refresh" size={14} />
+          {running === source.repo ? t(lang, 'settings.sourceRunning') : t(lang, 'settings.sourceRun')}
+        </button>
+      </div>
+    {/each}
+  </div>
+
+  <div class="divider" style="margin:16px 0"></div>
+
+  <div class="col" style="gap:8px">
+    <div class="row wrap" style="justify-content:space-between;gap:8px">
+      <span class="label" style="margin:0">{t(lang, 'settings.token')}</span>
+      {#if token}
+        <span class="badge accent">{t(lang, 'settings.tokenActive')}</span>
+      {/if}
+    </div>
+    <div class="row wrap" style="gap:8px">
+      <input
+        class="input grow"
+        type="password"
+        autocomplete="off"
+        spellcheck="false"
+        bind:value={tokenDraft}
+        placeholder={t(lang, 'settings.tokenPlaceholder')}
+        aria-label={t(lang, 'settings.token')}
+      />
+      <button class="btn" onclick={storeToken} disabled={!tokenDraft.trim() || tokenDraft.trim() === token}>
+        {t(lang, 'common.save')}
+      </button>
+      {#if token}
+        <button class="btn btn-danger" onclick={forgetToken}>{t(lang, 'settings.tokenClear')}</button>
+      {/if}
+    </div>
+    <p class="tiny dim" style="margin:0">{t(lang, 'settings.tokenHint')}</p>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
     <h2 class="card-title">{t(lang, 'settings.about')}</h2>
   </div>
 
@@ -387,6 +539,59 @@
     </div>
   {/if}
 </section>
+
+<Modal
+  open={pendingImport != null}
+  title={t(lang, 'settings.importPreviewTitle')}
+  onclose={() => (pendingImport = null)}
+>
+  {#if pendingImport}
+    {@const summary = pendingImport.summary}
+    <div class="col" style="gap:10px">
+      <div class="stat-grid">
+        <div class="stat">
+          <span class="stat-label">{t(lang, 'dash.portfolios')}</span>
+          <span class="stat-value num">{summary.portfolios}</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">{t(lang, 'assets.holdingsCount')}</span>
+          <span class="stat-value num">{summary.holdings}</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">{t(lang, 'trades.title')}</span>
+          <span class="stat-value num">{summary.trades}</span>
+        </div>
+      </div>
+
+      {#if summary.portfolios === 0 && summary.trades === 0}
+        <div class="banner" role="alert">
+          <Icon name="alert" size={16} />
+          <span>{t(lang, 'settings.importEmpty')}</span>
+        </div>
+      {/if}
+
+      {#if summary.skipped.length > 0}
+        <div class="banner" role="alert">
+          <Icon name="alert" size={16} />
+          <span>
+            {t(lang, 'settings.importSkipped', {
+              codes: summary.skipped.slice(0, 6).join(', ') +
+                (summary.skipped.length > 6 ? ` +${summary.skipped.length - 6}` : ''),
+            })}
+          </span>
+        </div>
+      {/if}
+
+      <p class="small muted" style="margin:0">{t(lang, 'settings.importReplace')}</p>
+    </div>
+  {/if}
+  {#snippet footer()}
+    <button class="btn" onclick={() => (pendingImport = null)}>{t(lang, 'common.cancel')}</button>
+    <button class="btn btn-primary" onclick={confirmImport} disabled={!pendingImport}>
+      {t(lang, 'common.import')}
+    </button>
+  {/snippet}
+</Modal>
 
 <Modal open={resetOpen} title={t(lang, 'settings.resetTitle')} onclose={() => (resetOpen = false)}>
   <p class="small muted" style="margin:0">{t(lang, 'settings.resetConfirm')}</p>

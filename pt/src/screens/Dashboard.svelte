@@ -43,7 +43,7 @@
     if (p === '1d') return totals.dailyPct;
     let sum = 0;
     let weight = 0;
-    for (const view of app.views) {
+    for (const view of app.totalViews) {
       const raw = view.asset.fundamentals?.[RETURN_KEY[p]];
       if (typeof raw === 'number' && Number.isFinite(raw)) {
         sum += raw * view.value;
@@ -86,7 +86,7 @@
     return { values, labels, estimated: true };
   });
 
-  const movers = $derived(topMovers(app.views, 4));
+  const movers = $derived(topMovers(app.totalViews, 4));
 
   const donutSlices = $derived(
     app.slices.map((slice) => ({
@@ -308,7 +308,9 @@
           >
             <span
               class="symbol-badge soft"
-              style={app.state.selectedPortfolio === item.portfolio.id ? 'background:var(--accent);color:var(--accent-contrast)' : ''}
+              style={!app.isAllPortfolios() && app.isPortfolioSelected(item.portfolio.id)
+                ? 'background:var(--accent);color:var(--accent-contrast)'
+                : ''}
             >
               {item.portfolio.name.slice(0, 2).toUpperCase()}
             </span>

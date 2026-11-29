@@ -1,6 +1,6 @@
 import type { Route } from './types';
 
-export const ROUTES = ['dashboard', 'assets', 'trades', 'settings'] as const;
+export const ROUTES = ['dashboard', 'assets', 'market', 'trades', 'settings'] as const;
 export type NavRoute = (typeof ROUTES)[number];
 
 export function parseHash(hash: string): Route {
@@ -10,6 +10,8 @@ export function parseHash(hash: string): Route {
   switch (head) {
     case 'assets':
       return { name: 'assets' };
+    case 'market':
+      return { name: 'market' };
     case 'trades':
       return { name: 'trades' };
     case 'settings':
@@ -27,6 +29,8 @@ export function routeHash(route: Route): string {
   switch (route.name) {
     case 'assets':
       return '#/assets';
+    case 'market':
+      return '#/market';
     case 'trades':
       return '#/trades';
     case 'settings':

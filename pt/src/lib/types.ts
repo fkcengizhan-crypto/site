@@ -29,6 +29,8 @@ export interface Portfolio {
   name: string;
   holdings: Holding[];
   createdAt: number;
+  /** Kapalıysa "Tüm portföyler" toplamına, grafiğe ve dağılıma katılmaz. */
+  includeInTotal: boolean;
 }
 
 export interface ClosedTrade {
@@ -70,7 +72,10 @@ export interface AppState {
   closedTrades: ClosedTrade[];
   settings: Settings;
   snapshots: ValueSnapshot[];
-  selectedPortfolio: string;
+  /** Seçili portföy kimlikleri; boş dizi "tüm portföyler" demektir. */
+  selectedPortfolios: string[];
+  /** İzleme listesindeki varlık kimlikleri (`stock:THYAO`, `fund:FIL`). */
+  watchlist: string[];
 }
 
 export interface RawStock {
@@ -189,6 +194,7 @@ export interface MarketSnapshot {
 export type Route =
   | { name: 'dashboard' }
   | { name: 'assets' }
+  | { name: 'market' }
   | { name: 'trades' }
   | { name: 'settings' }
   | { name: 'asset'; id: string };

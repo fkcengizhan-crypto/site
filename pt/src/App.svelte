@@ -6,9 +6,11 @@
   import { t } from './lib/i18n';
   import type { Route } from './lib/types';
   import Icon from './components/Icon.svelte';
+  import PortfolioFilter from './components/PortfolioFilter.svelte';
   import Toast from './components/Toast.svelte';
   import Dashboard from './screens/Dashboard.svelte';
   import Assets from './screens/Assets.svelte';
+  import Market from './screens/Market.svelte';
   import Trades from './screens/Trades.svelte';
   import AssetDetail from './screens/AssetDetail.svelte';
   import SettingsScreen from './screens/Settings.svelte';
@@ -20,9 +22,13 @@
   const nav: { key: NavRoute; icon: string; label: string }[] = [
     { key: 'dashboard', icon: 'dashboard', label: 'nav.dashboard' },
     { key: 'assets', icon: 'assets', label: 'nav.assets' },
+    { key: 'market', icon: 'chart', label: 'nav.market' },
     { key: 'trades', icon: 'trades', label: 'nav.trades' },
     { key: 'settings', icon: 'settings', label: 'nav.settings' },
   ];
+
+  // Mobil alt menü dört sekme kalır; piyasaya Varlıklar ekranından girilir.
+  const tabs = nav.filter((item) => item.key !== 'market');
 
   const active = $derived(
     route.name === 'asset' ? 'assets' : (route.name as NavRoute),
@@ -57,11 +63,6 @@
 
   function toggleTheme(): void {
     app.updateSettings({ theme: isDark ? 'light' : 'dark' });
-  }
-
-  function onPortfolioChange(event: Event): void {
-    const value = (event.currentTarget as HTMLSelectElement).value;
-    app.selectPortfolio(value);
   }
 
   function openAdd(): void {
@@ -150,21 +151,16 @@
       </div>
 
       <div class="row" style="gap:9px;min-width:0">
-        <span class="topbar-label hide-mobile">{t(lang, 'common.portfolio')}</span>
-        {#if app.state.portfolios.length > 0}
-          <select
-            class="select topbar-select"
-            value={app.state.selectedPortfolio}
-            onchange={onPortfolioChange}
-            aria-label={t(lang, 'common.portfolio')}
-          >
-            <option value="_all">{t(lang, 'assets.totalPortfolio')}</option>
-            {#each app.state.portfolios as portfolio (portfolio.id)}
-              <option value={portfolio.id}>{portfolio.name}</option>
-            {/each}
-          </select>
+        <!-- İşlemler kendi portföy filtresini kullanır (kapanan işlemlerden gelir). -->
+        {#if route.name === 'trades'}
+          <span class="topbar-label">{t(lang, 'trades.title')}</span>
         {:else}
-          <span class="chip">{t(lang, 'dash.noPortfolios')}</span>
+          <span class="topbar-label hide-mobile">{t(lang, 'common.portfolio')}</span>
+          {#if app.state.portfolios.length > 0}
+            <PortfolioFilter />
+          {:else}
+            <span class="chip">{t(lang, 'dash.noPortfolios')}</span>
+          {/if}
         {/if}
       </div>
 
@@ -207,6 +203,8 @@
         <Dashboard />
       {:else if route.name === 'assets'}
         <Assets />
+      {:else if route.name === 'market'}
+        <Market />
       {:else if route.name === 'trades'}
         <Trades />
       {:else if route.name === 'asset'}
@@ -220,7 +218,7 @@
 
 <div class="tabbar">
   <nav aria-label="Alt menü">
-    {#each nav as item (item.key)}
+    {#each tabs as item (item.key)}
       <a
         class="tab"
         class:active={active === item.key}
@@ -234,8 +232,10 @@
   </nav>
 </div>
 
-<button class="fab" onclick={openAdd} aria-label={t(lang, 'assets.add')}>
-  <Icon name="plus" size={24} />
-</button>
+{#if route.name !== 'settings' && route.name !== 'asset' && route.name !== 'market'}
+  <button class="fab" onclick={openAdd} aria-label={t(lang, 'assets.add')}>
+    <Icon name="plus" size={24} />
+  </button>
+{/if}
 
 <Toast />

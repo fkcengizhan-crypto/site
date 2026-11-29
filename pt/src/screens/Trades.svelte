@@ -2,22 +2,31 @@
   import { app } from '../lib/store.svelte';
   import { t } from '../lib/i18n';
   import { badgeText, fmtDateShort, fmtMoney, fmtPct, fmtPctPlain, fmtQty, parseLocaleNumber } from '../lib/format';
-  import { netOf, pnlClass, taxOf, tradeStats } from '../lib/math';
-  import type { ClosedTrade, Period } from '../lib/types';
+  import { CATEGORY_ORDER, netOf, pnlClass, taxOf, tradeStats } from '../lib/math';
+  import type { Category, ClosedTrade, Period } from '../lib/types';
   import Icon from '../components/Icon.svelte';
   import Money from '../components/Money.svelte';
   import EmptyState from '../components/EmptyState.svelte';
   import LineChart from '../components/LineChart.svelte';
   import Modal from '../components/Modal.svelte';
+  import PortfolioFilter from '../components/PortfolioFilter.svelte';
+
+  type SortKey = 'date' | 'net' | 'symbol' | 'qty';
+  type StatusFilter = 'all' | 'profit' | 'loss';
 
   const lang = $derived(app.state.settings.lang);
   const trades = $derived(
     [...app.state.closedTrades].sort((a, b) => (a.sellDate < b.sellDate ? 1 : a.sellDate > b.sellDate ? -1 : 0)),
   );
-  const stats = $derived(tradeStats(trades));
 
   let period = $state<Period>('all');
   const periods: Period[] = ['1m', '3m', '6m', '1y', 'all'];
+
+  let query = $state('');
+  let category = $state<Category | 'all'>('all');
+  let status = $state<StatusFilter>('all');
+  let sortKey = $state<SortKey>('date');
+  let sortDir = $state<'asc' | 'desc'>('desc');
 
   const PERIOD_DAYS: Record<Period, number> = {
     '1d': 1,
@@ -29,12 +38,124 @@
     all: 36500,
   };
 
+  function fold(value: string): string {
+    return value
+      .toLocaleLowerCase('tr')
+      .replace(/ı/g, 'i')
+      .replace(/ş/g, 's')
+      .replace(/ğ/g, 'g')
+      .replace(/ü/g, 'u')
+      .replace(/ö/g, 'o')
+      .replace(/ç/g, 'c')
+      .replace(/â/g, 'a')
+      .replace(/î/g, 'i')
+      .replace(/û/g, 'u');
+  }
+
+  const categories = $derived(
+    [...new Set(trades.map((trade) => trade.category))].sort(
+      (a, b) => CATEGORY_ORDER.indexOf(a) - CATEGORY_ORDER.indexOf(b),
+    ),
+  );
+
+  /**
+   * Kapanan işlemler yalnızca portföy kimliği taşımaz; Flutter yedeğinden gelen
+   * kayıtlarda kimlik `_all` olabilir, o yüzden ada düşülür.
+   */
+  function tradePortfolioKey(trade: ClosedTrade): string {
+    return trade.portfolioId && trade.portfolioId !== '_all'
+      ? trade.portfolioId
+      : `name:${trade.portfolioName}`;
+  }
+
+  const tradePortfolioOptions = $derived.by(() => {
+    const map = new Map<string, { id: string; name: string; count: number }>();
+    for (const trade of trades) {
+      const key = tradePortfolioKey(trade);
+      const entry = map.get(key);
+      if (entry) entry.count += 1;
+      else map.set(key, { id: key, name: trade.portfolioName, count: 1 });
+    }
+    return [...map.values()]
+      .sort((a, b) => b.count - a.count)
+      .map((entry) => ({
+        id: entry.id,
+        name: entry.name,
+        meta: t(lang, 'trades.tradeCount', { n: entry.count }),
+      }));
+  });
+
+  let tradeSel = $state<string[]>([]);
+
   const filtered = $derived.by(() => {
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - PERIOD_DAYS[period]);
     const iso = cutoff.toISOString().slice(0, 10);
-    return trades.filter((trade) => !trade.sellDate || trade.sellDate >= iso);
+    const q = fold(query.trim());
+    const dir = sortDir === 'asc' ? 1 : -1;
+    const list = trades.filter((trade) => {
+      if (trade.sellDate && trade.sellDate < iso) return false;
+      if (category !== 'all' && trade.category !== category) return false;
+      const net = netOf(trade);
+      if (status === 'profit' && net <= 0) return false;
+      if (status === 'loss' && net >= 0) return false;
+      if (tradeSel.length > 0 && !tradeSel.includes(tradePortfolioKey(trade))) return false;
+      if (!q) return true;
+      return (
+        fold(trade.symbol).includes(q) ||
+        fold(trade.name).includes(q) ||
+        fold(trade.portfolioName).includes(q)
+      );
+    });
+    return list.sort((a, b) => {
+      switch (sortKey) {
+        case 'net':
+          return (netOf(a) - netOf(b)) * dir;
+        case 'symbol':
+          return a.symbol.localeCompare(b.symbol, 'tr') * dir;
+        case 'qty':
+          return (a.qty - b.qty) * dir;
+        default:
+          return (a.sellDate < b.sellDate ? -1 : a.sellDate > b.sellDate ? 1 : 0) * dir;
+      }
+    });
   });
+
+  const stats = $derived(tradeStats(filtered));
+  const filteredNet = $derived(filtered.reduce((sum, trade) => sum + netOf(trade), 0));
+  const hasFilters = $derived(
+    period !== 'all' ||
+      query.trim() !== '' ||
+      category !== 'all' ||
+      status !== 'all' ||
+      tradeSel.length > 0,
+  );
+
+  const PAGE_SIZE = 100;
+  let visibleCount = $state(PAGE_SIZE);
+  const visible = $derived(filtered.slice(0, visibleCount));
+
+  $effect(() => {
+    // Filtre değişince listeyi baştan göster.
+    period;
+    query;
+    category;
+    status;
+    sortKey;
+    sortDir;
+    tradeSel;
+    visibleCount = PAGE_SIZE;
+  });
+
+  function resetFilters(): void {
+    period = 'all';
+    query = '';
+    category = 'all';
+    status = 'all';
+    tradeSel = [];
+    sortKey = 'date';
+    sortDir = 'desc';
+  }
 
   const cumulative = $derived.by(() => {
     const ordered = [...filtered].sort((a, b) => (a.sellDate < b.sellDate ? -1 : 1));
@@ -112,7 +233,7 @@
   </div>
   <div class="segmented" role="tablist" aria-label={t(lang, 'trades.period')}>
     {#each periods as p (p)}
-      <button type="button" role="tab" aria-selected={period === p} class:active={period === p} onclick={() => (period = p)}>
+      <button type="button" role="tab" aria-selected={period === p} class:active={period === p} onclick={() => { period = p; visibleCount = PAGE_SIZE; }}>
         {t(lang, `period.${p}`)}
       </button>
     {/each}
@@ -129,6 +250,92 @@
     </EmptyState>
   </div>
 {:else}
+  <div class="card flush">
+    <div class="row wrap filter-bar">
+      <div class="search grow" style="max-width:300px;min-width:180px">
+        <Icon name="search" size={16} />
+        <input
+          class="input"
+          type="search"
+          bind:value={query}
+          placeholder={t(lang, 'trades.search')}
+          aria-label={t(lang, 'common.search')}
+        />
+      </div>
+      <div class="row wrap" style="gap:6px;margin-left:auto">
+        <PortfolioFilter
+          compact
+          allowCreate={false}
+          options={tradePortfolioOptions}
+          selected={tradeSel}
+          ontoggle={(id) => {
+            tradeSel = tradeSel.includes(id)
+              ? tradeSel.filter((item) => item !== id)
+              : [...tradeSel, id];
+          }}
+          onselectall={() => (tradeSel = [])}
+        />
+        <select
+          class="select"
+          style="width:auto"
+          value={category}
+          onchange={(event) => (category = event.currentTarget.value as Category | 'all')}
+          aria-label={t(lang, 'trades.category')}
+        >
+          <option value="all">{t(lang, 'trades.allCategories')}</option>
+          {#each categories as item (item)}
+            <option value={item}>{t(lang, `cat.${item}`)}</option>
+          {/each}
+        </select>
+        <select
+          class="select"
+          style="width:auto"
+          value={sortKey}
+          onchange={(event) => (sortKey = event.currentTarget.value as SortKey)}
+          aria-label={t(lang, 'trades.sort')}
+        >
+          <option value="date">{t(lang, 'trades.sortDate')}</option>
+          <option value="net">{t(lang, 'trades.sortNet')}</option>
+          <option value="symbol">{t(lang, 'trades.sortSymbol')}</option>
+          <option value="qty">{t(lang, 'trades.sortQty')}</option>
+        </select>
+        <button
+          class="btn btn-icon"
+          onclick={() => (sortDir = sortDir === 'asc' ? 'desc' : 'asc')}
+          aria-label={sortDir === 'asc' ? t(lang, 'market.asc') : t(lang, 'market.desc')}
+          title={sortDir === 'asc' ? t(lang, 'market.asc') : t(lang, 'market.desc')}
+        >
+          {sortDir === 'asc' ? '▲' : '▼'}
+        </button>
+      </div>
+    </div>
+    <div class="row wrap filter-bar">
+      <div class="row wrap" style="gap:6px">
+        <button class="chip" class:active={status === 'all'} onclick={() => (status = 'all')}>
+          {t(lang, 'common.all')}
+        </button>
+        <button class="chip" class:active={status === 'profit'} onclick={() => (status = 'profit')}>
+          <span class="pos">▲</span>
+          {t(lang, 'trades.statusProfit')}
+        </button>
+        <button class="chip" class:active={status === 'loss'} onclick={() => (status = 'loss')}>
+          <span class="neg">▼</span>
+          {t(lang, 'trades.statusLoss')}
+        </button>
+        {#if hasFilters}
+          <button class="btn btn-ghost btn-sm" onclick={resetFilters}>
+            <Icon name="x" size={13} />
+            {t(lang, 'trades.resetFilters')}
+          </button>
+        {/if}
+      </div>
+      <span class="small dim filter-count">
+        {t(lang, 'trades.results', { n: filtered.length })} ·
+        {t(lang, 'trades.filteredNet')}: <Money value={filteredNet} sign />
+      </span>
+    </div>
+  </div>
+
   <div class="grid grid-kpi">
     <div class="kpi">
       <span class="kpi-label"><Icon name="wallet" size={14} />{t(lang, 'trades.net')}</span>
@@ -185,7 +392,9 @@
       <span class="card-sub">{filtered.length}</span>
     </div>
     {#if filtered.length === 0}
-      <EmptyState icon="clock" title={t(lang, 'trades.empty')} text={t(lang, 'trades.noData')} />
+      <EmptyState icon="search" title={t(lang, 'trades.noMatch')} text={t(lang, 'trades.noMatchText')}>
+        <button class="btn" onclick={resetFilters}>{t(lang, 'trades.resetFilters')}</button>
+      </EmptyState>
     {:else}
       <div class="table-wrap desktop-only">
         <table class="data">
@@ -202,7 +411,7 @@
             </tr>
           </thead>
           <tbody>
-            {#each filtered as trade (trade.id)}
+            {#each visible as trade (trade.id)}
               <tr>
                 <td>
                   <div class="cell-symbol">
@@ -242,7 +451,7 @@
       </div>
 
       <div class="asset-cards mobile-only">
-        {#each filtered as trade (trade.id)}
+        {#each visible as trade (trade.id)}
           <div class="asset-card">
             <div class="asset-card-top">
               <span class="symbol-badge soft">{badgeText(trade.symbol)}</span>
@@ -274,6 +483,15 @@
           </div>
         {/each}
       </div>
+
+      {#if filtered.length > visibleCount}
+        <div class="row" style="justify-content:center;padding:14px 16px 18px">
+          <button class="btn" onclick={() => (visibleCount += PAGE_SIZE)}>
+            <Icon name="chevronDown" size={15} />
+            {t(lang, 'trades.showMore', { n: Math.min(PAGE_SIZE, filtered.length - visibleCount) })}
+          </button>
+        </div>
+      {/if}
     {/if}
   </section>
 {/if}
@@ -321,3 +539,4 @@
     <button class="btn btn-danger" onclick={confirmDelete}>{t(lang, 'common.delete')}</button>
   {/snippet}
 </Modal>
+

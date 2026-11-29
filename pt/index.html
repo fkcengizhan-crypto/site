@@ -22,7 +22,7 @@
       try {
         var saved = JSON.parse(localStorage.getItem('pt.state.v1') || '{}');
         var settings = saved.settings || {};
-        var mode = settings.theme || 'system';
+        var mode = settings.theme || 'light';
         var dark =
           mode === 'dark' ||
           (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);

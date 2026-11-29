@@ -75,10 +75,25 @@ describe('durum normalizasyonu', () => {
     expect(state.closedTrades).toHaveLength(1);
     expect(state.settings.currency).toBe('TL');
     expect(state.settings.lang).toBe('tr');
-    expect(state.settings.theme).toBe('system');
+    expect(state.settings.theme).toBe('light');
     expect(state.settings.accent).toBe('emerald');
     expect(state.settings.privacy).toBe(false);
-    expect(state.selectedPortfolio).toBe('_all');
+    expect(state.selectedPortfolios).toEqual([]);
+  });
+
+  it('varsayılan tema açık', () => {
+    expect(defaultState().settings.theme).toBe('light');
+  });
+
+  it('portföylerin toplama dahil bayrağını korur', () => {
+    const state = normalizeState({
+      portfolios: [
+        { id: 'p1', name: 'A', holdings: [] },
+        { id: 'p2', name: 'B', holdings: [], includeInTotal: false },
+      ],
+    });
+    expect(state.portfolios[0].includeInTotal).toBe(true);
+    expect(state.portfolios[1].includeInTotal).toBe(false);
   });
 
   it('yinelenen portföy kimliklerini yeniler', () => {
@@ -91,12 +106,31 @@ describe('durum normalizasyonu', () => {
     expect(state.portfolios[0].id).not.toBe(state.portfolios[1].id);
   });
 
-  it('seçili portföyü korur', () => {
+  it('eski tek seçimli yedeği çoklu seçime taşır', () => {
     const state = normalizeState({
       portfolios: [{ id: 'p1', name: 'A', holdings: [] }],
       selectedPortfolio: 'p1',
     });
-    expect(state.selectedPortfolio).toBe('p1');
+    expect(state.selectedPortfolios).toEqual(['p1']);
+  });
+
+  it('çoklu portföy seçimini korur ve bilinmeyenleri atar', () => {
+    const state = normalizeState({
+      portfolios: [
+        { id: 'p1', name: 'A', holdings: [] },
+        { id: 'p2', name: 'B', holdings: [] },
+      ],
+      selectedPortfolios: ['p1', 'p2', 'yok'],
+    });
+    expect(state.selectedPortfolios).toEqual(['p1', 'p2']);
+  });
+
+  it('tüm portföyler seçimini boş diziye indirger', () => {
+    const state = normalizeState({
+      portfolios: [{ id: 'p1', name: 'A', holdings: [] }],
+      selectedPortfolios: ['_all', 'p1'],
+    });
+    expect(state.selectedPortfolios).toEqual([]);
   });
 
   it('nesne olmayan girdide hata verir', () => {
@@ -109,7 +143,7 @@ describe('depolama', () => {
   it('kaydedip geri yükler', () => {
     const storage = memoryStorage();
     const state = defaultState();
-    state.portfolios.push({ id: 'p1', name: 'Ana', holdings: [], createdAt: 1 });
+    state.portfolios.push({ id: 'p1', name: 'Ana', holdings: [], createdAt: 1, includeInTotal: true });
     expect(saveState(storage, state)).toBe(true);
     expect(storage.data.has(STORAGE_KEY)).toBe(true);
     expect(loadState(storage).portfolios).toHaveLength(1);
@@ -146,12 +180,124 @@ describe('yedekleme', () => {
     const state = defaultState();
     state.closedTrades.push(trade);
     const text = JSON.stringify(backupPayload(state));
-    expect(parseBackup(text).closedTrades).toHaveLength(1);
+    expect(parseBackup(text).state.closedTrades).toHaveLength(1);
   });
 
   it('sarmalanmamış durumu da okur', () => {
     const text = JSON.stringify({ ...defaultState(), closedTrades: [trade] });
-    expect(parseBackup(text).closedTrades).toHaveLength(1);
+    expect(parseBackup(text).state.closedTrades).toHaveLength(1);
+  });
+
+  it('tanınmayan dosyayı sessizce boş duruma çevirmez', () => {
+    expect(() => parseBackup('{"foo":1}')).toThrow(/Tanınmayan/);
+  });
+});
+
+describe('Flutter yedeği', () => {
+  const flutter = {
+    portfoyler: [
+      {
+        id: 'p-fl-1',
+        ad: 'GÜN PARASI',
+        olusturmaTarihi: '2026-11-29T10:34:55.720959',
+        yatirimlar: [
+          {
+            id: 'h-1',
+            kod: 'OPTLR.F',
+            tip: 'fon',
+            adet: 1477,
+            alisFiyati: 67.66,
+            alisTarihi: '2026-10-15',
+          },
+          {
+            id: 'h-2',
+            kod: 'YOK123',
+            tip: 'fon',
+            adet: 5,
+            alisFiyati: 1,
+            alisTarihi: '2026-10-15',
+          },
+        ],
+      },
+      {
+        id: 'p-fl-2',
+        ad: 'FON İBRAHİM',
+        olusturmaTarihi: '2026-11-29T10:34:55.720959',
+        yatirimlar: [
+          { id: 'h-3', kod: 'FIL', tip: 'fon', adet: 1595, alisFiyati: 0.99, alisTarihi: '2024-01-01' },
+        ],
+      },
+    ],
+    kapatilanIslemler: [
+      {
+        id: 't-fl-1',
+        kod: 'FIL',
+        tip: 'fon',
+        adet: 1595,
+        alisFiyati: 0.9954973333333333,
+        satisFiyati: 1.1085909999999999,
+        alisTarihi: '2024-01-01',
+        satisTarihi: '2024-01-01',
+        portfoyAdi: 'FON İBRAHİM',
+        karZarar: 180.38,
+        karZararOrani: 11.36,
+      },
+    ],
+  };
+
+  const resolve = (category: string, code: string) => {
+    if (category !== 'fund') return null;
+    if (code === 'FIL') return { id: 'fund:FIL', name: 'Fiba Portföy Para Piyasası Fonu' };
+    if (code === 'OPTLR.F') return { id: 'fund:OPTLR.F', name: 'BIST TLREF Endeksi Fonu' };
+    return null;
+  };
+
+  it('portföyleri, pozisyonları ve işlemleri aktarır', () => {
+    const result = parseBackup(JSON.stringify(flutter), resolve);
+    expect(result.summary.source).toBe('flutter');
+    expect(result.summary.portfolios).toBe(2);
+    expect(result.summary.holdings).toBe(2);
+    expect(result.summary.trades).toBe(1);
+    expect(result.summary.skipped).toEqual(['YOK123']);
+
+    const [first, second] = result.state.portfolios;
+    expect(first.name).toBe('GÜN PARASI');
+    expect(first.id).toBe('fl_p-fl-1');
+    expect(first.holdings[0]).toMatchObject({
+      assetId: 'fund:OPTLR.F',
+      qty: 1477,
+      cost: 67.66,
+      date: '2026-10-15',
+    });
+    expect(second.holdings[0].assetId).toBe('fund:FIL');
+
+    const trade = result.state.closedTrades[0];
+    expect(trade).toMatchObject({
+      symbol: 'FIL',
+      category: 'fund',
+      portfolioName: 'FON İBRAHİM',
+      portfolioId: 'fl_p-fl-2',
+      qty: 1595,
+      buyPrice: 0.9954973333333333,
+      sellPrice: 1.1085909999999999,
+      buyDate: '2024-01-01',
+    });
+  });
+
+  it('fiyat listesinde olmayan işlem kodunu yine de aktarır', () => {
+    const payload = {
+      ...flutter,
+      kapatilanIslemler: [{ ...flutter.kapatilanIslemler[0], id: 't-fl-2', kod: 'YOK999' }],
+    };
+    const result = parseBackup(JSON.stringify(payload), resolve);
+    expect(result.state.closedTrades).toHaveLength(1);
+    expect(result.state.closedTrades[0].assetId).toBe('fund:YOK999');
+    expect(result.summary.skipped).toEqual(['YOK123']);
+  });
+
+  it('fon tipini ve tarihi vergi oranına çevirir', () => {
+    const result = parseBackup(JSON.stringify(flutter), resolve);
+    expect(result.state.closedTrades[0].taxRate).toBe(0);
   });
 });
 
