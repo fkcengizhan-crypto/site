@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { app } from '../lib/store.svelte';
+  import { app } from '../state/app_state.svelte';
   import Icon from './Icon.svelte';
 
   const toast = $derived(app.toast);

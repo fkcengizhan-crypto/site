@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { app } from '../lib/store.svelte';
-  import { t, unit } from '../lib/i18n';
-  import { backupPayload, parseBackup, tradesToCsv, type ImportResult } from '../lib/persistence';
+  import { app } from '../state/app_state.svelte';
+  import { t, unit } from '../util/l10n';
+  import { backupPayload, tradesToCsv } from '../data/backup';
+  import { parseBackup, type ImportResult } from '../data/portfolio_import';
   import {
     SOURCES,
     actionsUrl,
@@ -11,10 +12,10 @@
     repoUrl,
     saveToken,
     type WorkflowSource,
-  } from '../lib/github';
-  import type { Accent, Currency, Lang, Portfolio, ThemeMode } from '../lib/types';
-  import Icon from '../components/Icon.svelte';
-  import Modal from '../components/Modal.svelte';
+  } from '../data/data_sync';
+  import type { Accent, Currency, Lang, Portfolio, ThemeMode } from '../models';
+  import Icon from '../widgets/Icon.svelte';
+  import Modal from '../widgets/Modal.svelte';
 
   const lang = $derived(app.state.settings.lang);
   const settings = $derived(app.state.settings);

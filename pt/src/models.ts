@@ -192,11 +192,13 @@ export interface MarketSnapshot {
 }
 
 export type Route =
-  | { name: 'dashboard' }
+  | { name: 'portfolio' }
+  | { name: 'portfolioDetail'; id: string }
   | { name: 'assets' }
-  | { name: 'market' }
-  | { name: 'trades' }
+  | { name: 'profit' }
+  | { name: 'closed' }
   | { name: 'settings' }
-  | { name: 'asset'; id: string };
+  | { name: 'asset'; id: string }
+  | { name: 'top' };
 
 export type Period = '1d' | '1w' | '1m' | '3m' | '6m' | '1y' | 'all';

@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { app } from '../lib/store.svelte';
-  import { t } from '../lib/i18n';
-  import { fmtMoney, parseLocaleNumber, todayIso } from '../lib/format';
-  import { isFundAsset, taxRateFor, type AssetView } from '../lib/math';
+  import { app } from '../state/app_state.svelte';
+  import { t } from '../util/l10n';
+  import { fmtMoney, parseLocaleNumber, todayIso } from '../util/fmt';
+  import { isFundAsset, taxRateFor, type AssetView } from '../util/math';
   import Modal from './Modal.svelte';
   import Icon from './Icon.svelte';
 

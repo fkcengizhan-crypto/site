@@ -1,4 +1,4 @@
-import type { Currency, Lang } from './types';
+import type { Currency, Lang } from '../models';
 
 const LOCALE: Record<Lang, string> = { tr: 'tr-TR', en: 'en-US' };
 

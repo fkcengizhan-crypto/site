@@ -7,7 +7,7 @@ import {
   fmtQty,
   parseLocaleNumber,
   todayIso,
-} from '../../src/lib/format';
+} from '../../src/util/fmt';
 
 describe('para ve sayı biçimlendirme', () => {
   it('tr-TR para birimini doğru yazar', () => {

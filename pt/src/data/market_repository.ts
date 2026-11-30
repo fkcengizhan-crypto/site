@@ -1,4 +1,4 @@
-import { CATEGORY_ORDER } from './math';
+import { CATEGORY_ORDER } from '../util/math';
 import type {
   Asset,
   Category,
@@ -8,7 +8,7 @@ import type {
   RawMarket,
   RawStock,
   SectorSummary,
-} from './types';
+} from '../models';
 
 export const LIVE_URL =
   'https://raw.githubusercontent.com/fkcengizhan-crypto/piyasa_verileri/main/piyasa_verileri.json.gz';

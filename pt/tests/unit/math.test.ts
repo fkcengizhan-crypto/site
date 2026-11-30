@@ -3,16 +3,16 @@ import {
   CATEGORY_ORDER,
   allocation,
   computeTotals,
-  dailyTradeNet,
   holdingView,
   isFundAsset,
   netOf,
   taxOf,
   taxRateFor,
-  tradeStats,
   viewsFor,
-} from '../../src/lib/math';
-import type { AppState, Asset, ClosedTrade, Portfolio } from '../../src/lib/types';
+} from '../../src/util/math';
+import { tradeStats } from '../../src/util/closed_stats';
+import { closedProfitSeries, dailyTradeNet } from '../../src/util/monthly_profit';
+import type { AppState, Asset, ClosedTrade, Portfolio } from '../../src/models';
 
 const stock: Asset = {
   id: 'stock:TEST',
@@ -137,8 +137,8 @@ describe('tarihsel işlem serisi', () => {
       { ...base, id: 'c', sellDate: '2026-01-03', sellPrice: 15 },
     ]);
     expect(points).toEqual([
-      { d: '2026-01-02', v: 0 },
-      { d: '2026-01-03', v: 50 },
+      { date: '2026-01-02', value: 0 },
+      { date: '2026-01-03', value: 50 },
     ]);
   });
 
@@ -232,5 +232,59 @@ describe('fon stopajı', () => {
     expect(stats.net).toBe(5);
     expect(stats.best).toBe(10);
     expect(stats.worst).toBe(-5);
+  });
+});
+
+describe('kapanan işlem kâr serisi', () => {
+  const base: ClosedTrade = {
+    id: 'a',
+    assetId: 'x',
+    symbol: 'X',
+    name: 'X',
+    category: 'stock',
+    portfolioId: 'p1',
+    portfolioName: 'Ana',
+    qty: 1,
+    buyPrice: 10,
+    sellPrice: 20,
+    buyDate: '2026-01-01',
+    sellDate: '2026-01-15',
+    taxRate: 0,
+  };
+
+  it('tüm aralıkta aylık birikimli net üretir', () => {
+    const trades = [
+      base,
+      { ...base, id: 'b', buyPrice: 10, sellPrice: 5, buyDate: '2026-03-01', sellDate: '2026-03-10' },
+    ];
+    const series = closedProfitSeries(trades, 'all', new Date(2026, 5, 1));
+    expect(series.monthly).toBe(true);
+    expect(series.points.map((point) => point.date)).toEqual([
+      '2026-01-01',
+      '2026-02-01',
+      '2026-03-01',
+    ]);
+    expect(series.points.map((point) => point.value)).toEqual([10, 10, 5]);
+    expect(series.total).toBe(5);
+    expect(series.totalCost).toBe(20);
+    expect(series.percent).toBeCloseTo(25);
+  });
+
+  it('haftalık aralıkta günlük noktalar üretir', () => {
+    const series = closedProfitSeries([base], '1w', new Date(2026, 0, 10));
+    expect(series.monthly).toBe(false);
+    expect(series.points).toHaveLength(7);
+    expect(series.points[series.points.length - 1].date).toBe('2026-01-10');
+    expect(series.total).toBe(0);
+  });
+
+  it('boş listede boş seri döner', () => {
+    expect(closedProfitSeries([], 'all')).toEqual({
+      points: [],
+      monthly: true,
+      totalCost: 0,
+      total: 0,
+      percent: null,
+    });
   });
 });

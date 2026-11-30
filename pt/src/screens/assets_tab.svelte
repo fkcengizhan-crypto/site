@@ -1,17 +1,23 @@
 <script lang="ts">
-  import { app } from '../lib/store.svelte';
-  import { t, unit } from '../lib/i18n';
-  import { badgeText, fmtMoney, fmtPct, fmtPctPlain, fmtQty } from '../lib/format';
-  import { CATEGORY_COLOR, type AssetView } from '../lib/math';
-  import type { Category } from '../lib/types';
-  import Icon from '../components/Icon.svelte';
-  import Money from '../components/Money.svelte';
-  import EmptyState from '../components/EmptyState.svelte';
-  import AddAssetModal from '../components/AddAssetModal.svelte';
+  import { app } from '../state/app_state.svelte';
+  import { ui } from '../state/global.svelte';
+  import { t, unit } from '../util/l10n';
+  import { badgeText, fmtMoney, fmtPct, fmtQty } from '../util/fmt';
+  import { CATEGORY_COLOR, type AssetView } from '../util/math';
+  import type { Category } from '../models';
+  import Icon from '../widgets/Icon.svelte';
+  import Money from '../widgets/Money.svelte';
+  import EmptyState from '../widgets/EmptyState.svelte';
+  import AddAssetModal from '../widgets/AddAssetModal.svelte';
 
   const lang = $derived(app.state.settings.lang);
   const assets = $derived(app.assets);
-  const held = $derived(new Map<string, AssetView>(app.views.map((view) => [view.asset.id, view])));
+  /** Portföylerin tamamı; sekme piyasa tarayıcısıdır, filtreye bağlı değildir. */
+  const held = $derived(
+    new Map<string, AssetView>(
+      app.portfolioViews.flatMap((entry) => entry.views).map((view) => [view.asset.id, view]),
+    ),
+  );
   const watched = $derived(new Set(app.state.watchlist ?? []));
 
   const CATEGORIES: Category[] = [
@@ -54,16 +60,12 @@
   const stats = $derived.by(() => {
     let up = 0;
     let down = 0;
-    let sum = 0;
-    let counted = 0;
     for (const asset of assets) {
       if (asset.change == null) continue;
-      counted += 1;
-      sum += asset.change;
       if (asset.change > 0) up += 1;
       else if (asset.change < 0) down += 1;
     }
-    return { total: assets.length, up, down, avg: counted > 0 ? sum / counted : 0 };
+    return { total: assets.length, up, down };
   });
 
   const filtered = $derived.by(() => {
@@ -80,7 +82,7 @@
       );
     });
     const dir = sortDir === 'asc' ? 1 : -1;
-    // Portföydeki varlıklar listenin başında kalır (masaüstü uygulamasıyla aynı).
+    // Portföydeki varlıklar listenin başında kalır (Flutter sürümüyle aynı).
     return list.sort((a, b) => {
       const ha = held.has(a.id) ? 0 : 1;
       const hb = held.has(b.id) ? 0 : 1;
@@ -137,43 +139,36 @@
     addSeed = assetId;
     addOpen = true;
   }
+
+  $effect(() => {
+    if (!ui.addAssetOpen) return;
+    addOpen = true;
+    ui.closeAddAsset();
+  });
 </script>
 
 <div class="page-head">
   <div class="col">
-    <h1 class="page-title">{t(lang, 'market.title')}</h1>
+    <h1 class="page-title">{t(lang, 'assets.title')}</h1>
     <p class="page-sub">{t(lang, 'market.subtitle')}</p>
   </div>
-  <a class="btn btn-sm mobile-only" href="#/assets">
-    <Icon name="assets" size={15} />
-    {t(lang, 'nav.assets')}
-  </a>
-</div>
-
-<div class="grid grid-kpi">
-  <div class="kpi">
-    <span class="kpi-label"><Icon name="layers" size={14} />{t(lang, 'market.total')}</span>
-    <span class="kpi-value num">{stats.total}</span>
-    <span class="kpi-meta"><span class="small dim">{unit(lang, 'unit.asset', stats.total)}</span></span>
-  </div>
-  <div class="kpi">
-    <span class="kpi-label"><Icon name="arrowUp" size={14} />{t(lang, 'market.up')}</span>
-    <span class="kpi-value num pos">{stats.up}</span>
-    <span class="kpi-meta">
-      <span class="delta pos">{fmtPctPlain(stats.total > 0 ? (stats.up / stats.total) * 100 : 0, lang, 0)}</span>
+  <div class="row wrap" style="gap:6px">
+    <a class="btn btn-sm" href="#/top">
+      <Icon name="trophy" size={15} />
+      <span class="hide-sm">{t(lang, 'top.title')}</span>
+    </a>
+    <span class="chip">
+      <Icon name="layers" size={13} />
+      {stats.total} {unit(lang, 'unit.asset', stats.total)}
     </span>
-  </div>
-  <div class="kpi">
-    <span class="kpi-label"><Icon name="arrowDown" size={14} />{t(lang, 'market.down')}</span>
-    <span class="kpi-value num neg">{stats.down}</span>
-    <span class="kpi-meta">
-      <span class="delta neg">{fmtPctPlain(stats.total > 0 ? (stats.down / stats.total) * 100 : 0, lang, 0)}</span>
+    <span class="chip">
+      <Icon name="arrowUp" size={13} />
+      <span class="pos">{stats.up}</span>
     </span>
-  </div>
-  <div class="kpi">
-    <span class="kpi-label"><Icon name="percent" size={14} />{t(lang, 'market.avgChange')}</span>
-    <span class="kpi-value num" class:pos={stats.avg > 0} class:neg={stats.avg < 0}>{fmtPct(stats.avg, lang)}</span>
-    <span class="kpi-meta"><span class="small dim">{t(lang, 'market.day')}</span></span>
+    <span class="chip">
+      <Icon name="arrowDown" size={13} />
+      <span class="neg">{stats.down}</span>
+    </span>
   </div>
 </div>
 

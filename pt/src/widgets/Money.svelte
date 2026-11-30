@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { fmtMoney } from '../lib/format';
-  import { app } from '../lib/store.svelte';
-  import type { Currency } from '../lib/types';
+  import { fmtMoney } from '../util/fmt';
+  import { app } from '../state/app_state.svelte';
+  import type { Currency } from '../models';
 
   interface Props {
     value: number;

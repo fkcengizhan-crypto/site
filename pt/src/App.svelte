@@ -1,37 +1,49 @@
-<script lang="ts">
+﻿<script lang="ts">
   import { onMount } from 'svelte';
-  import { app } from './lib/store.svelte';
-  import { parseHash, type NavRoute } from './lib/router';
-  import { ui } from './lib/ui.svelte';
-  import { t } from './lib/i18n';
-  import type { Route } from './lib/types';
-  import Icon from './components/Icon.svelte';
-  import PortfolioFilter from './components/PortfolioFilter.svelte';
-  import Toast from './components/Toast.svelte';
-  import Dashboard from './screens/Dashboard.svelte';
-  import Assets from './screens/Assets.svelte';
-  import Market from './screens/Market.svelte';
-  import Trades from './screens/Trades.svelte';
-  import AssetDetail from './screens/AssetDetail.svelte';
-  import SettingsScreen from './screens/Settings.svelte';
+  import { app } from './state/app_state.svelte';
+  import { parseHash, type NavRoute } from './util/router';
+  import { ui } from './state/global.svelte';
+  import { t } from './util/l10n';
+  import type { Route } from './models';
+  import Icon from './widgets/Icon.svelte';
+  import Toast from './widgets/Toast.svelte';
+  import AssetsTab from './screens/assets_tab.svelte';
+  import ProfitLossTab from './screens/profit_loss_tab.svelte';
+  import PortfolioTab from './screens/portfolio_tab.svelte';
+  import PortfolioDetail from './screens/portfolio_detail.svelte';
+  import ClosedTradesTab from './screens/closed_trades_tab.svelte';
+  import AssetDetail from './screens/asset_detail.svelte';
+  import TopPerformers from './screens/top_performers.svelte';
+  import SettingsScreen from './screens/settings_tab.svelte';
 
   let route = $state<Route>(parseHash(typeof location === 'undefined' ? '' : location.hash));
 
   const lang = $derived(app.state.settings.lang);
   const settings = $derived(app.state.settings);
+
+  /** Flutter sürümüyle aynı sıra: Varlıklar, Kâr/Zarar, Portföy, Kapananlar, Ayarlar. */
   const nav: { key: NavRoute; icon: string; label: string }[] = [
-    { key: 'dashboard', icon: 'dashboard', label: 'nav.dashboard' },
     { key: 'assets', icon: 'assets', label: 'nav.assets' },
-    { key: 'market', icon: 'chart', label: 'nav.market' },
-    { key: 'trades', icon: 'trades', label: 'nav.trades' },
+    { key: 'profit', icon: 'chart', label: 'nav.profit' },
+    { key: 'portfolio', icon: 'dashboard', label: 'nav.portfolio' },
+    { key: 'closed', icon: 'trades', label: 'nav.closed' },
     { key: 'settings', icon: 'settings', label: 'nav.settings' },
   ];
 
-  // Mobil alt menü dört sekme kalır; piyasaya Varlıklar ekranından girilir.
-  const tabs = nav.filter((item) => item.key !== 'market');
+  const active = $derived.by((): NavRoute => {
+    if (route.name === 'asset' || route.name === 'top') return 'assets';
+    if (route.name === 'portfolioDetail') return 'portfolio';
+    return route.name;
+  });
 
-  const active = $derived(
-    route.name === 'asset' ? 'assets' : (route.name as NavRoute),
+  const showFab = $derived(
+    route.name === 'assets' || route.name === 'portfolio' || route.name === 'portfolioDetail',
+  );
+
+  const pageLabel = $derived(
+    route.name === 'top'
+      ? 'top.title'
+      : (nav.find((item) => item.key === active)?.label ?? 'nav.portfolio'),
   );
 
   const sourceLabel = $derived.by(() => {
@@ -66,12 +78,14 @@
   }
 
   function openAdd(): void {
-    if (route.name !== 'assets') location.hash = '#/assets';
+    if (route.name !== 'assets' && route.name !== 'portfolioDetail') {
+      location.hash = '#/assets';
+    }
     ui.openAddAsset();
   }
 
   onMount(() => {
-    if (!location.hash) history.replaceState(null, '', '#/dashboard');
+    if (!location.hash) history.replaceState(null, '', '#/portfolio');
     const onHash = (): void => {
       route = parseHash(location.hash);
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -108,7 +122,7 @@
         <a
           class="nav-item"
           class:active={active === item.key}
-          href={item.key === 'dashboard' ? '#/dashboard' : `#/${item.key}`}
+          href={`#/${item.key}`}
           aria-current={active === item.key ? 'page' : undefined}
         >
           <Icon name={item.icon} size={19} />
@@ -151,16 +165,9 @@
       </div>
 
       <div class="row" style="gap:9px;min-width:0">
-        <!-- İşlemler kendi portföy filtresini kullanır (kapanan işlemlerden gelir). -->
-        {#if route.name === 'trades'}
-          <span class="topbar-label">{t(lang, 'trades.title')}</span>
-        {:else}
-          <span class="topbar-label hide-mobile">{t(lang, 'common.portfolio')}</span>
-          {#if app.state.portfolios.length > 0}
-            <PortfolioFilter />
-          {:else}
-            <span class="chip">{t(lang, 'dash.noPortfolios')}</span>
-          {/if}
+        <span class="topbar-label">{t(lang, pageLabel)}</span>
+        {#if app.state.portfolios.length === 0 && route.name !== 'settings'}
+          <span class="chip hide-sm">{t(lang, 'dash.noPortfolios')}</span>
         {/if}
       </div>
 
@@ -199,16 +206,20 @@
     </header>
 
     <main class="page" id="main">
-      {#if route.name === 'dashboard'}
-        <Dashboard />
+      {#if route.name === 'portfolio'}
+        <PortfolioTab />
+      {:else if route.name === 'portfolioDetail'}
+        <PortfolioDetail id={route.id} />
       {:else if route.name === 'assets'}
-        <Assets />
-      {:else if route.name === 'market'}
-        <Market />
-      {:else if route.name === 'trades'}
-        <Trades />
+        <AssetsTab />
+      {:else if route.name === 'profit'}
+        <ProfitLossTab />
+      {:else if route.name === 'closed'}
+        <ClosedTradesTab />
       {:else if route.name === 'asset'}
         <AssetDetail id={route.id} />
+      {:else if route.name === 'top'}
+        <TopPerformers />
       {:else if route.name === 'settings'}
         <SettingsScreen />
       {/if}
@@ -218,7 +229,7 @@
 
 <div class="tabbar">
   <nav aria-label="Alt menü">
-    {#each tabs as item (item.key)}
+    {#each nav as item (item.key)}
       <a
         class="tab"
         class:active={active === item.key}
@@ -232,10 +243,11 @@
   </nav>
 </div>
 
-{#if route.name !== 'settings' && route.name !== 'asset' && route.name !== 'market'}
+{#if showFab}
   <button class="fab" onclick={openAdd} aria-label={t(lang, 'assets.add')}>
     <Icon name="plus" size={24} />
   </button>
 {/if}
 
 <Toast />
+

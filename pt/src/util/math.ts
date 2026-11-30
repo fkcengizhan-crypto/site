@@ -5,7 +5,7 @@ import type {
   ClosedTrade,
   Holding,
   Portfolio,
-} from './types';
+} from '../models';
 
 /** Varlık listelerinin varsayılan sırası: TL → Tahvil → Döviz → Altın → Kripto → Hisse → Fon. */
 export const CATEGORY_ORDER: Category[] = [
@@ -53,19 +53,6 @@ export interface Totals {
   daily: number;
   dailyPct: number;
   count: number;
-}
-
-export interface TradeStats {
-  count: number;
-  net: number;
-  gross: number;
-  tax: number;
-  wins: number;
-  losses: number;
-  winRate: number;
-  avgNet: number;
-  best: number;
-  worst: number;
 }
 
 export function assetMap(assets: Asset[]): Map<string, Asset> {
@@ -250,67 +237,6 @@ export function taxOf(trade: ClosedTrade): number {
 
 export function netOf(trade: ClosedTrade): number {
   return grossOf(trade) - taxOf(trade);
-}
-
-export interface HistoryPoint {
-  /** YYYY-MM-DD */
-  d: string;
-  /** Birikimli net K/Z (TL). */
-  v: number;
-}
-
-/**
- * Kapanan işlemleri satış gününe göre toplar ve birikimli net K/Z üretir.
- * Aynı günün işlemleri tek noktada birleşir; grafik binlerce nokta yerine
- * günlük bir seri çizer.
- */
-export function dailyTradeNet(trades: ClosedTrade[]): HistoryPoint[] {
-  const byDay = new Map<string, number>();
-  for (const trade of trades) {
-    if (!trade.sellDate) continue;
-    byDay.set(trade.sellDate, (byDay.get(trade.sellDate) ?? 0) + netOf(trade));
-  }
-  const days = [...byDay.keys()].sort();
-  let cumulative = 0;
-  return days.map((d) => {
-    cumulative += byDay.get(d) ?? 0;
-    return { d, v: cumulative };
-  });
-}
-
-export function tradeStats(trades: ClosedTrade[]): TradeStats {
-  let gross = 0;
-  let tax = 0;
-  let net = 0;
-  let wins = 0;
-  let losses = 0;
-  let best = 0;
-  let worst = 0;
-  for (const trade of trades) {
-    const g = grossOf(trade);
-    const t = taxOf(trade);
-    const n = g - t;
-    gross += g;
-    tax += t;
-    net += n;
-    if (n > 0) wins++;
-    else if (n < 0) losses++;
-    if (n > best) best = n;
-    if (n < worst) worst = n;
-  }
-  const count = trades.length;
-  return {
-    count,
-    net,
-    gross,
-    tax,
-    wins,
-    losses,
-    winRate: count > 0 ? (wins / count) * 100 : 0,
-    avgNet: count > 0 ? net / count : 0,
-    best,
-    worst,
-  };
 }
 
 export function pnlClass(value: number): 'pos' | 'neg' | 'flat' {

@@ -1,4 +1,4 @@
-import { buildAssets, loadFundamentals, loadMarket, loadSectors } from './market';
+import { buildAssets, loadFundamentals, loadMarket, loadSectors } from '../data/market_repository';
 import {
   allocation,
   computeTotals,
@@ -9,9 +9,8 @@ import {
   type AllocationSlice,
   type AssetView,
   type Totals,
-} from './math';
+} from '../util/math';
 import {
-  assetPrefix,
   clearState,
   defaultState,
   loadState,
@@ -21,9 +20,9 @@ import {
   saveState,
   STORAGE_KEY,
   uid,
-  type ResolvedAsset,
-} from './persistence';
-import { todayIso } from './format';
+} from '../data/data_store';
+import { assetPrefix, type ResolvedAsset } from '../data/portfolio_import';
+import { todayIso } from '../util/fmt';
 import type {
   AppState,
   Asset,
@@ -34,7 +33,7 @@ import type {
   MarketSnapshot,
   Portfolio,
   Settings,
-} from './types';
+} from '../models';
 
 export type MarketStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -62,7 +61,7 @@ class AppStore {
   toast = $state<ToastMessage | null>(null);
   ready = $state(false);
 
-  private fundamentals: Record<string, import('./types').Fundamentals> = {};
+  private fundamentals: Record<string, import('../models').Fundamentals> = {};
   private toastSeq = 0;
   private toastTimer: ReturnType<typeof setTimeout> | null = null;
 

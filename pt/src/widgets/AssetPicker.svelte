@@ -1,10 +1,10 @@
 <script lang="ts">
-import { searchAssets } from '../lib/market';
-import { app } from '../lib/store.svelte';
-import type { Asset, Category } from '../lib/types';
+import { searchAssets } from '../data/market_repository';
+import { app } from '../state/app_state.svelte';
+import type { Asset, Category } from '../models';
 import Icon from './Icon.svelte';
-import { fmtMoney, badgeText } from '../lib/format';
-import { CATEGORY_COLOR } from '../lib/math';
+import { fmtMoney, badgeText } from '../util/fmt';
+import { CATEGORY_COLOR } from '../util/math';
 
 interface Props {
   onpick: (asset: Asset) => void;

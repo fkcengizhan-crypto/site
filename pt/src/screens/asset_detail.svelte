@@ -1,15 +1,15 @@
 <script lang="ts">
-  import { app } from '../lib/store.svelte';
-  import { t } from '../lib/i18n';
-  import { fmtCompact, badgeText, fmtDate, fmtDateShort, fmtMoney, fmtPct, fmtPctPlain, fmtQty } from '../lib/format';
-  import { CATEGORY_COLOR, pnlClass, taxRateFor, isFundAsset, netOf, taxOf } from '../lib/math';
-  import type { Fundamentals } from '../lib/types';
-  import Icon from '../components/Icon.svelte';
-  import Money from '../components/Money.svelte';
-  import EmptyState from '../components/EmptyState.svelte';
-  import AddAssetModal from '../components/AddAssetModal.svelte';
-  import ClosePositionModal from '../components/ClosePositionModal.svelte';
-  import type { AssetView } from '../lib/math';
+  import { app } from '../state/app_state.svelte';
+  import { t } from '../util/l10n';
+  import { fmtCompact, badgeText, fmtDate, fmtDateShort, fmtMoney, fmtPct, fmtPctPlain, fmtQty } from '../util/fmt';
+  import { CATEGORY_COLOR, pnlClass, taxRateFor, isFundAsset, netOf, taxOf } from '../util/math';
+  import type { Fundamentals } from '../models';
+  import Icon from '../widgets/Icon.svelte';
+  import Money from '../widgets/Money.svelte';
+  import EmptyState from '../widgets/EmptyState.svelte';
+  import AddAssetModal from '../widgets/AddAssetModal.svelte';
+  import ClosePositionModal from '../widgets/ClosePositionModal.svelte';
+  import type { AssetView } from '../util/math';
 
   interface Props {
     id: string;
@@ -315,7 +315,7 @@
   {#if trades.length > 0}
     <section class="card flush">
       <div class="card-head" style="padding:15px 16px 0">
-        <h2 class="card-title">{t(lang, 'nav.trades')}</h2>
+        <h2 class="card-title">{t(lang, 'nav.closed')}</h2>
         <span class="card-sub">{trades.length}</span>
       </div>
       <div class="table-wrap">

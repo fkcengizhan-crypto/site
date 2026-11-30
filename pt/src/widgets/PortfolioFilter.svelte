@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { app } from '../lib/store.svelte';
-  import { t, unit } from '../lib/i18n';
+  import { app } from '../state/app_state.svelte';
+  import { t, unit } from '../util/l10n';
   import Icon from './Icon.svelte';
 
   export interface FilterOption {

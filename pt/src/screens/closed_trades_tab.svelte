@@ -1,15 +1,16 @@
 <script lang="ts">
-  import { app } from '../lib/store.svelte';
-  import { t } from '../lib/i18n';
-  import { badgeText, fmtDateShort, fmtMoney, fmtPct, fmtPctPlain, fmtQty, parseLocaleNumber } from '../lib/format';
-  import { CATEGORY_ORDER, netOf, pnlClass, taxOf, tradeStats } from '../lib/math';
-  import type { Category, ClosedTrade, Period } from '../lib/types';
-  import Icon from '../components/Icon.svelte';
-  import Money from '../components/Money.svelte';
-  import EmptyState from '../components/EmptyState.svelte';
-  import LineChart from '../components/LineChart.svelte';
-  import Modal from '../components/Modal.svelte';
-  import PortfolioFilter from '../components/PortfolioFilter.svelte';
+  import { app } from '../state/app_state.svelte';
+  import { t } from '../util/l10n';
+  import { badgeText, fmtDateShort, fmtMoney, fmtPct, fmtPctPlain, fmtQty, parseLocaleNumber } from '../util/fmt';
+  import { CATEGORY_ORDER, netOf, pnlClass, taxOf } from '../util/math';
+  import { tradeStats } from '../util/closed_stats';
+  import type { Category, ClosedTrade, Period } from '../models';
+  import Icon from '../widgets/Icon.svelte';
+  import Money from '../widgets/Money.svelte';
+  import EmptyState from '../widgets/EmptyState.svelte';
+  import LineChart from '../widgets/LineChart.svelte';
+  import Modal from '../widgets/Modal.svelte';
+  import PortfolioFilter from '../widgets/PortfolioFilter.svelte';
 
   type SortKey = 'date' | 'net' | 'symbol' | 'qty';
   type StatusFilter = 'all' | 'profit' | 'loss';
@@ -228,7 +229,7 @@
 
 <div class="page-head">
   <div class="col">
-    <h1 class="page-title">{t(lang, 'trades.title')}</h1>
+    <h1 class="page-title">{t(lang, 'nav.closed')}</h1>
     <p class="page-sub">{t(lang, 'trades.subtitle')}</p>
   </div>
   <div class="segmented" role="tablist" aria-label={t(lang, 'trades.period')}>
@@ -356,8 +357,8 @@
     </div>
     <div class="kpi">
       <span class="kpi-label"><Icon name="chart" size={14} />{t(lang, 'trades.avgNet')}</span>
-      <span class="kpi-value" class:pos={stats.avgNet > 0} class:neg={stats.avgNet < 0}>
-        <Money value={stats.avgNet} sign />
+      <span class="kpi-value" class:pos={stats.averageNet > 0} class:neg={stats.averageNet < 0}>
+        <Money value={stats.averageNet} sign />
       </span>
       <span class="kpi-meta"><span class="small dim">{t(lang, 'trades.count')}: {stats.count}</span></span>
     </div>
@@ -388,7 +389,7 @@
 
   <section class="card flush">
     <div class="card-head" style="padding:15px 16px 0">
-      <h2 class="card-title">{t(lang, 'trades.title')}</h2>
+      <h2 class="card-title">{t(lang, 'trades.chartTitle')}</h2>
       <span class="card-sub">{filtered.length}</span>
     </div>
     {#if filtered.length === 0}

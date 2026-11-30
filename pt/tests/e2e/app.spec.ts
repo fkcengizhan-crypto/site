@@ -10,16 +10,37 @@ async function fresh(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 }
 
-async function seedPosition(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'İlk varlığı ekle' }).click();
+/** Portföy sekmesinden ilk portföyü oluşturur. */
+async function createPortfolio(page: Page, name = 'Ana'): Promise<void> {
+  await page.locator('.empty').getByRole('button', { name: 'Portföy oluştur' }).click();
+  await page.getByLabel('Portföy adı').fill(name);
+  await page.locator('.sheet').getByRole('button', { name: 'Kaydet' }).click();
+  await expect(page.locator('.portfolio-main').first()).toContainText(name);
+}
+
+/** Portföy detayını açar. */
+async function openPortfolio(page: Page, name = 'Ana'): Promise<void> {
+  await page.locator('.portfolio-main', { hasText: name }).first().click();
+  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+}
+
+/** Portföy detayında varlık ekler. */
+async function addHolding(page: Page, symbol = 'A1CAP'): Promise<void> {
+  await page.getByRole('button', { name: 'Varlık Ekle' }).first().click();
   const search = page.getByPlaceholder('Sembol veya ad yaz…');
   await expect(search).toBeVisible();
-  await search.fill('A1CAP');
+  await search.fill(symbol);
   await page.locator('.picker-item').first().click();
   await page.getByLabel('Adet', { exact: true }).fill('10');
   await page.getByLabel('Birim maliyet (₺)').fill('2');
-  await page.getByRole('button', { name: 'Kaydet' }).click();
-  await expect(page.locator('table.data')).toContainText('A1CAP');
+  await page.locator('.sheet').getByRole('button', { name: 'Kaydet' }).click();
+  await expect(page.locator('table.data')).toContainText(symbol);
+}
+
+async function seedPosition(page: Page): Promise<void> {
+  await createPortfolio(page);
+  await openPortfolio(page);
+  await addHolding(page);
 }
 
 async function openSettings(page: Page): Promise<void> {
@@ -34,15 +55,17 @@ test.describe('PT — temel akışlar', () => {
     await fresh(page);
   });
 
-  test('boş durumdan varlık ekler ve KPI güncellenir', async ({ page }) => {
-    await expect(page.getByText('Henüz varlık yok')).toBeVisible();
+  test('boş durumdan portföy ve varlık ekler, KPI güncellenir', async ({ page }) => {
+    await expect(page.getByText('Henüz portföy yok', { exact: true })).toBeVisible();
     await seedPosition(page);
-    await expect(page.locator('.kpi-value').first()).not.toHaveText('₺0,00');
+    await expect(page.locator('.hero-value').first()).not.toHaveText('₺0,00');
   });
 
   test('yenilemede veri kalıcıdır', async ({ page }) => {
     await seedPosition(page);
     await page.reload();
+    await page.getByRole('link', { name: 'Portföy' }).first().click();
+    await openPortfolio(page);
     await expect(page.locator('table.data')).toContainText('A1CAP');
   });
 
@@ -66,8 +89,8 @@ test.describe('PT — temel akışlar', () => {
     await seedPosition(page);
     await openSettings(page);
     await page.getByRole('button', { name: '$ USD' }).click();
-    await page.getByRole('link', { name: 'Genel Bakış' }).first().click();
-    await expect(page.locator('.kpi-value').first()).toContainText('$');
+    await page.getByRole('link', { name: 'Portföy' }).first().click();
+    await expect(page.locator('.hero-value').first()).toContainText('$');
   });
 
   test('varlık detayı açılır ve temel veriler görünür', async ({ page }) => {
@@ -78,13 +101,13 @@ test.describe('PT — temel akışlar', () => {
     await expect(page.getByText('52 Hafta Aralığı')).toBeVisible();
   });
 
-  test('pozisyon kapatılınca işlem listesine düşer', async ({ page }) => {
+  test('pozisyon kapatılınca kapananlar listesine düşer', async ({ page }) => {
     await seedPosition(page);
     await page.getByRole('button', { name: 'Pozisyonu Kapat' }).click();
     await page.getByLabel('Satış fiyatı (₺)').fill('3');
     await page.getByRole('button', { name: 'Onayla' }).click();
-    await expect(page.getByText('Henüz varlık yok')).toBeVisible();
-    await page.getByRole('link', { name: 'İşlemler' }).first().click();
+    await expect(page.getByText('Bu portföyde varlık yok.')).toBeVisible();
+    await page.getByRole('link', { name: 'Kapananlar' }).first().click();
     await expect(page.locator('table.data')).toContainText('A1CAP');
   });
 
@@ -106,7 +129,8 @@ test.describe('PT — temel akışlar', () => {
     await page.getByRole('button', { name: 'Yükle', exact: true }).click();
     await expect(page.getByText('1 portföy · 1 pozisyon · 0 işlem yüklendi.')).toBeVisible();
 
-    await page.getByRole('link', { name: 'Varlıklar' }).first().click();
+    await page.getByRole('link', { name: 'Portföy' }).first().click();
+    await openPortfolio(page);
     await expect(page.locator('table.data')).toContainText('A1CAP');
   });
 
@@ -164,9 +188,10 @@ test.describe('PT — temel akışlar', () => {
     await page.getByRole('button', { name: 'Yükle', exact: true }).click();
     await expect(page.getByText('2 portföy · 2 pozisyon · 1 işlem yüklendi.')).toBeVisible();
 
-    await page.getByRole('link', { name: 'Varlıklar' }).first().click();
+    await page.getByRole('link', { name: 'Portföy' }).first().click();
+    await expect(page.locator('.portfolio-main')).toHaveCount(2);
+    await openPortfolio(page, 'GÜN PARASI');
     await expect(page.locator('table.data')).toContainText('OPTLR.F');
-    await expect(page.locator('table.data')).toContainText('FIL');
   });
 
   test('tanınmayan yedek hata verir ve mevcut veriyi silmez', async ({ page }) => {
@@ -182,44 +207,48 @@ test.describe('PT — temel akışlar', () => {
     await expect(page.getByText('Yedek dosyası okunamadı.')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Yedeği yükle' })).toHaveCount(0);
 
-    await page.getByRole('link', { name: 'Varlıklar' }).first().click();
+    await page.getByRole('link', { name: 'Portföy' }).first().click();
+    await openPortfolio(page);
     await expect(page.locator('table.data')).toContainText('A1CAP');
   });
 
   test('canlı veri kesilince gömülü veri kullanılır', async ({ page }) => {
     await expect(page.getByText('çevrimdışı')).toBeVisible();
-    await page.getByRole('button', { name: 'İlk varlığı ekle' }).click();
-    await expect(page.locator('.picker-item').first()).toBeVisible();
-    const count = await page.locator('.picker-item').count();
+    await page.getByRole('link', { name: 'Varlıklar' }).first().click();
+    await expect(page.locator('.market-row').first()).toBeVisible();
+    const count = await page.locator('.market-row').count();
     expect(count).toBeGreaterThan(3);
   });
 
   test('arama Türkçe karakterleri eşler', async ({ page }) => {
     await seedPosition(page);
-    await page.getByPlaceholder('Sembol veya ad ara…').fill('a1cap');
-    await expect(page.locator('table.data tbody tr')).toHaveCount(1);
-    await page.getByPlaceholder('Sembol veya ad ara…').fill('yokböyle');
-    await expect(page.getByText('Eşleşen varlık yok.')).toBeVisible();
+    await page.getByRole('link', { name: 'Varlıklar' }).first().click();
+    const search = page.getByPlaceholder('Sembol, ad veya sektör ara…');
+    await search.fill('a1cap');
+    await expect(page.locator('.market-row')).toHaveCount(1);
+    await search.fill('yokböyle');
+    await expect(page.getByText('Eşleşen varlık yok')).toBeVisible();
   });
 });
 
 test.describe('PT — mobil', () => {
   test.skip(({ isMobile }) => !isMobile, 'Yalnızca mobil projede çalışır.');
 
-  test('alt menü görünür, masaüstü menüsü gizlidir', async ({ page }) => {
+  test('alt menü beş sekmeyi gösterir, masaüstü menüsü gizlidir', async ({ page }) => {
     await fresh(page);
     await expect(page.locator('.tabbar')).toBeVisible();
+    await expect(page.locator('.tabbar .tab')).toHaveCount(5);
     await expect(page.locator('.sidebar')).toBeHidden();
     await expect(page.locator('.fab')).toBeVisible();
   });
 
-  test('FAB ile varlık eklenir ve kart görünümü kullanılır', async ({ page }) => {
+  test('FAB ile varlık ekleme sayfası açılır', async ({ page }) => {
     await fresh(page);
     await page.locator('.fab').click();
     await expect(page.getByPlaceholder('Sembol veya ad yaz…')).toBeVisible();
   });
 
-  test('işlemler tablosu yerine kart listesi gösterilir', async ({ page }) => {
+  test('kapanan işlemler tablosu yerine kart listesi gösterilir', async ({ page }) => {
     await fresh(page);
     await page.evaluate(() => {
       const state = {
@@ -249,7 +278,7 @@ test.describe('PT — mobil', () => {
       localStorage.setItem('pt.state.v1', JSON.stringify(state));
     });
     await page.reload();
-    await page.locator('.tabbar').getByText('İşlemler').click();
+    await page.locator('.tabbar').getByText('Kapananlar').click();
     await expect(page.locator('.table-wrap')).toBeHidden();
     await expect(page.locator('.asset-cards')).toContainText('SISE');
   });

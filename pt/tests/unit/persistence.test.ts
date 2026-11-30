@@ -1,18 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
-  backupPayload,
   clearState,
   defaultState,
   loadState,
   normalizeState,
-  parseBackup,
   recordSnapshot,
   saveState,
   STORAGE_KEY,
-  tradesToCsv,
   type StorageLike,
-} from '../../src/lib/persistence';
-import type { ClosedTrade } from '../../src/lib/types';
+} from '../../src/data/data_store';
+import { backupPayload, tradesToCsv } from '../../src/data/backup';
+import { parseBackup } from '../../src/data/portfolio_import';
+import type { ClosedTrade } from '../../src/models';
 
 function memoryStorage(): StorageLike & { data: Map<string, string> } {
   const data = new Map<string, string>();

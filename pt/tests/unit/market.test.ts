@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildAssets, decodeGzip, fold, parsePayload, searchAssets } from '../../src/lib/market';
-import type { Fundamentals, MarketSnapshot } from '../../src/lib/types';
+import { buildAssets, decodeGzip, fold, parsePayload, searchAssets } from '../../src/data/market_repository';
+import type { Fundamentals, MarketSnapshot } from '../../src/models';
 
 const marketRows = [
   { k: 'BIST 100', p: 10000, ch: 1 },

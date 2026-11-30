@@ -1,8 +1,8 @@
 <script lang="ts">
-  import { app } from '../lib/store.svelte';
-  import { t } from '../lib/i18n';
-  import { fmtMoney, badgeText, parseLocaleNumber, todayIso } from '../lib/format';
-  import type { Asset } from '../lib/types';
+  import { app } from '../state/app_state.svelte';
+  import { t } from '../util/l10n';
+  import { fmtMoney, badgeText, parseLocaleNumber, todayIso } from '../util/fmt';
+  import type { Asset } from '../models';
   import Modal from './Modal.svelte';
   import AssetPicker from './AssetPicker.svelte';
   import Icon from './Icon.svelte';
@@ -11,9 +11,10 @@
     open: boolean;
     onclose: () => void;
     presetAssetId?: string;
+    presetPortfolioId?: string;
   }
 
-  let { open, onclose, presetAssetId }: Props = $props();
+  let { open, onclose, presetAssetId, presetPortfolioId }: Props = $props();
 
   const lang = $derived(app.state.settings.lang);
 
@@ -43,7 +44,13 @@
     const selection = app.state.selectedPortfolios;
     const list = app.state.portfolios;
     portfolioId =
-      selection.length === 1 ? selection[0] : list.length === 1 ? list[0].id : '';
+      presetPortfolioId && list.some((item) => item.id === presetPortfolioId)
+        ? presetPortfolioId
+        : selection.length === 1
+          ? selection[0]
+          : list.length === 1
+            ? list[0].id
+            : '';
     const preset = presetAssetId ? app.assetById(presetAssetId) : undefined;
     selected = preset ?? null;
     cost = preset ? String(preset.price) : '';
