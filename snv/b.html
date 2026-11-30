@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Özel Güvenlik 123. Temel Eğitim Yazılı Sınavı (B Grubu)</title>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #eff6ff;
+      --success: #15803d;
+      --success-bg: #dcfce7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+    .header-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .header-title h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    .header-title p {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      opacity: 0.85;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      background: rgba(255,255,255,0.16);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    select, button {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    select { background: #fff; color: var(--text); }
+    .btn-finish { background: #22c55e; color: #fff; }
+    .btn-finish:hover { background: #16a34a; }
+    .btn-reset { background: rgba(255,255,255,0.2); color: #fff; }
+    .btn-reset:hover { background: rgba(255,255,255,0.3); }
+    main {
+      max-width: 960px;
+      margin: 24px auto 60px;
+      padding: 0 16px;
+    }
+    .result-box {
+      display: none;
+      background: var(--card);
+      border: 2px solid var(--primary);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+    }
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .stat {
+      background: var(--bg);
+      padding: 12px;
+      border-radius: 10px;
+      text-align: center;
+      border: 1px solid var(--border);
+    }
+    .stat strong { display: block; font-size: 1.35rem; color: var(--primary); }
+    .section-banner {
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-weight: 700;
+      margin: 28px 0 16px;
+      border-left: 5px solid var(--primary);
+    }
+    .q-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .q-text {
+      font-weight: 600;
+      margin: 0 0 14px;
+      font-size: 0.98rem;
+    }
+    .options { display: flex; flex-direction: column; gap: 8px; }
+    .opt {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-size: 0.93rem;
+    }
+    .opt:hover { background: var(--primary-light); border-color: #93c5fd; }
+    .opt input { margin-top: 4px; accent-color: var(--primary); }
+    .opt.correct {
+      background: var(--success-bg) !important;
+      border-color: var(--success) !important;
+      color: #14532d;
+      font-weight: 600;
+    }
+    .opt.wrong {
+      background: var(--danger-bg) !important;
+      border-color: var(--danger) !important;
+      color: #7f1d1d;
+    }
+    .q-status {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-title">
+      <h1>ÖZEL GÜVENLİK 123. TEMEL EĞİTİM SINAVI (B GRUBU)</h1>
+      <p>Özel Güvenlik Denetleme Başkanlığı – 24.10.2026</p>
+    </div>
+    <div class="controls">
+      <select id="examType" onchange="renderExam()">
+        <option value="silahli">Silahlı Aday (100 Temel + 25 Silah)</option>
+        <option value="silahsiz">Silahsız Aday (100 Temel Soru)</option>
+      </select>
+      <span class="badge" id="timer">Süre: 150:00</span>
+      <span class="badge" id="progress">0 / 125</span>
+      <button class="btn-finish" onclick="finishExam()">Sınavı Bitir</button>
+      <button class="btn-reset" onclick="resetExam()">Sıfırla</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="result-box" id="resultBox">
+    <h2 style="margin:0; font-size:1.2rem;">Sınav Sonuç Özeti</h2>
+    <div class="result-grid" id="resultGrid"></div>
+  </div>
+  <div id="quizContainer"></div>
+</main>
+
+<script>
+const temelQuestions = [
+  { n: 1, q: "Aşağıdakilerden hangisinde özel güvenlik görevlilerinin kullandığı yetkiler doğru olarak verilmiştir?", o: ["Yakalama - emanete alma - zor kullanma", "Gözaltına alma - yakalama - zor kullanma", "Kontrol - gözaltına alma - yakalama", "Tutuklama - yakalama - kontrol", "Zor kullanma - gözaltına alma"], a: 0 },
+  { n: 2, q: "Bir özel güvenlik şirketi, bünyesinde çalışmaya başlayan veya ayrılan özel güvenlik görevlilerinin göreve başlama/ayrılma bildirimlerini, hangi sistem üzerinden bildirir?", o: ["Patlayıcı ve Silah Bilgi Sistemi (PATBİS)", "Özel Güvenlik Bilgi Sistemi Otomasyonu (ÖGNET)", "Genel Kolluk - Özel Güvenlik İşbirliği ve Entegrasyon Projesi (KAAN)", "Sürekli Eğitim Projesi (SEP)", "Ateşli Silahlar Projesi (ASİP)"], a: 1 },
+  { n: 3, q: "Aşağıdakilerden hangisi Özel Güvenlik Denetleme Başkanlığı görevleri arasında değildir?", o: ["Özel güvenlik kimlik kartını kişilerin adreslerine göndermek", "Bakanlık adına denetimler gerçekleştirmek", "Eğitim kurumu faaliyet izin belgesi düzenlemek", "Valilikler adına gerçekleştirilen denetimlerin takibini yapmak", "Özel güvenlik şirketi faaliyet izin belgesi düzenlemek"], a: 0 },
+  { n: 4, q: "Aşağıdakilerden hangisi özel güvenlik görevlilerinde aranacak şartlardan birisi değildir?", o: ["Türkiye Cumhuriyeti vatandaşı olmak", "18 yaşını doldurmuş olmak", "Güvenlik soruşturması olumlu olmak", "Görevin yapılmasına engel olabilecek vücut ve akıl hastalığı ile engeli bulunmamak", "Silahlı olarak görev yapacaklar için en az sekiz yıllık ilköğretim veya ortaokul mezunu olmak"], a: 4 },
+  { n: 5, q: "5188 sayılı Kanun kapsamında ateşli silahların, bunların fişek ve tesisatlarının muhafaza edildiği yerlerden değildir?", o: ["Büro çekmecesi", "Özel oda", "Kasa", "Demir kuşaklı dolap", "Takviye kilitli dolap"], a: 0 },
+  { n: 6, q: "Aşağıdakilerden hangisi “Özel Kolluk” değildir?", o: ["Özel güvenlik görevlisi", "Köy korucuları", "Liman zabıtası", "Gemi kaptanı", "Orman muhafaza memuru"], a: 0 },
+  { n: 7, q: "Aşağıdakilerden hangisi genel kolluktur?", o: ["Polis – Jandarma – Sahil Güvenlik", "Polis – Jandarma – Gümrük Muhafaza", "Sahil Güvenlik – Jandarma – Gümrük Muhafaza", "Sahil Güvenlik – Jandarma – Köy ve Kır Bekçileri", "Jandarma – Gümrük Muhafaza – Orman Muhafaza"], a: 0 },
+  { n: 8, q: "Aşağıdakilerden hangisi bir özel güvenlik görevlisinin yetkili bulunduğu alanda yerine getirdiği önleyici görevlerden değildir?", o: ["Kontrol noktasında detektör yardımı ile vatandaşların üst aramasını yapmak", "Güvenlik kamerası ile sorumlu olduğu bölgeyi izlemek", "Görevli olduğu alanda hakkında yakalama kararı bulunan kişiyi yakalayarak, tutanakla genel kolluğa teslim etmek", "Sorumluluk bölgesinde yaya devriye görevi yapmak", "Kontrol noktasında X-Ray cihazı ile valiz ve çantaları kontrolden geçirmek"], a: 2 },
+  { n: 9, q: "Korunan önemli kişinin (VIP) bir yerden bir yere giderken mutlaka kullanmak durumunda kaldığı saldırı riski yüksek noktalara Boğma Noktası denir. Korunan kişilere yapılan saldırıların çoğu bu noktalarda meydana gelir. Aşağıdakilerden hangisinde saldırı riski en düşüktür?", o: ["Bakım çalışması yapılan yollar", "Trafik ışıkları bulunan kavşaklar", "Araçtan inme, binme yerleri", "Araç trafiğinin yoğun olduğu yollar", "Araç trafiği sakin ücretli oto yollar"], a: 4 },
+  { n: 10, q: "Önemli kişinin (VIP) ekibinde görev yapan araç sürücülerinin özellikleri ve görevleri dikkate alındığında aşağıdakilerden hangisi yanlıştır?", o: ["Dinamik, hareketli, pratik, ani karar verme yeteneğine sahip olmalı, tereddütlü hareket etmemelidir.", "Bedenen ve ruhen sürücülüğün vermiş olduğu yoğun strese dayanıklı bir yapıya sahip olmalıdır", "Daima acil olarak göreve çıkılacak şekilde hazır olmalıdır.", "Sürücü, kullanacağı aracını iyi tanımalıdır. Araç kullanırken hiçbir şeyi problem etmemelidir", "Görev bölgesinde ihtiyacını gidermek ve aracından ayrılmak için yetkililerin bilgisine ihtiyacı yoktur"], a: 4 },
+  { n: 11, q: "Önemli kişiyi (VIP) tehlike ve zararlardan korumaya yönelik yaya koruma düzenlerinden olan “Bir Kişi İle Koruma Düzeni” hakkındaki özellikleri, aşağıdaki maddelerden hangisi doğru şekilde açıklamaz?", o: ["VIP koruma görevlisi tek kişiden oluşur", "VIP’e gelebilecek tehlike ve saldırılara karşı 360 derecelik bir koruma sağlamalıdır", "Koruma görevlisi silahını kullandığı eline göre VIP’in sol ya da sağ bir adım arkasında yürür", "En kolay koruma şekli olup, yüksek seviyeli tehdit durumlarında kullanılmalıdır", "Olası bir saldırıda koruma görevlisi VIP’e uzanarak yakalayabilmeli, çekebilmeli, hedef küçültmeli, kapatarak korumalı ya da uzaklaştırmalıdır"], a: 3 },
+  { n: 12, q: "Koruma faaliyeti; bir tehlikeden zarar görmeden geçmeyi, bir tehlike ile karşılaşıldığında tehlikeyi bertaraf etmeyi, saldırı başlamışsa bu saldırıyı ortadan kaldırmayı ve saldırganı etkisiz hale getirmeyi gerektirir. Bu kapsamda, “Koruma Faaliyeti” aşağıdaki konulardan hangisini kapsamaz?", o: ["Otoriter liderlik ve yöneticilik eğitimini (Eğitim planlama)", "Saldırı ve tehlikeyi tespite yönelik istihbarat çalışmalarını (İstihbarat)", "Saldırının gerçekleşmesini önlemek, gerçekleşmesi halinde ise kaybı en aza indirmek için kademeli güvenlik sistemi oluşturulmasını (Koruma halkaları)", "İdeal saldırı noktalarının tespiti için öncü güvenlik çalışmasını (Öncü istihbarat)", "Tehlikeli yerlerden hızla ve güvenli olarak geçilmesi için koruma sistemleri düzenlemelerini (Yaya koruma/araçlı koruma düzenleri)"], a: 0 },
+  { n: 13, q: "Özel güvenlik görevlileri tarafından korunan Belediye Başkanı, tören alanına geldiğinde silahlı bir saldırı girişimi olmuştur. Korumaların bu durumda yapması gereken en mantıklı hareket aşağıdakilerden hangisidir?", o: ["Saldırganı imha edene kadar çatışma bölgesinde kalmak", "Çatışmayı sürdürmek ve yerel kuvvetlerden yardım istemek", "Havaya ateş etmek", "Belediye Başkanını çatışma bölgesinden uzaklaştırarak güvenli bir alana götürmek", "Olay yerini boşaltmak"], a: 3 },
+  { n: 14, q: "Dört kişilik bir koruma ekibi tarafından korunan çok önemli kişiye (VIP) karşı yapılan bir bıçaklı saldırıda aşağıdakilerden hangisi yapılmamalıdır?", o: ["Saldırganı en yakındaki kişi etkisiz hale getirir", "Saldırıyı fark eden koruma personeli diğerlerine saldırıyı ve yönünü bildirir", "Saldırganı etkisiz hale getirmek için maksimum sayıda koruma görevlisi kullanılır", "Kaçış yönü saldırının ters istikameti veya güvenli yere doğru olmalıdır", "Koruma ekibi VIP’yi çabuk ve sakin şekilde güvenli yere götürür"], a: 2 },
+  { n: 15, q: "Önemli kişinin (VIP) katılacağı kalabalık bir etkinlikte, koruma amiri ve ekibinin aşağıdakilerden hangisini yapması yanlıştır?", o: ["Kalabalık bir alanda, VIP'in etrafındaki koruma çemberini daraltmak", "Rutin güzergâhı değiştirerek VIP'in hareketlerini öngörülemez kılmak", "VIP'in döner kapıdan geçişini kolaylaştırmak için yalnızca VIP'i önden göndermek", "Merdiven kullanılacaksa, VIP’den önce bir koruma görevlisinin güvenliği sağlamak için merdivenden çıkması", "VIP’in rahat hareket edebilmesi için koruma düzenini açık alanlarda gevşetmek"], a: 2 },
+  { n: 16, q: "Aşağıdakilerden hangisi, tren ile seyahat edecek olan çok önemli kişinin (VIP) seyahat esnasında korunmasında alınması gereken tedbirlerden biri değildir?", o: ["VIP’in bulunduğu vagona görevliler haricinde kimse alınmamalıdır", "Yiyecek, içecek ve personelin denetimi yapılmalıdır", "Demiryolu yetkilileri kendi normal sistemleriyle kontrolünü sürdürmelidir", "VIP’e tahsis edilen seyahat vagonu trenin en önlerine doğru olmalıdır", "VIP’in biniş ve iniş anı tehlike arz ettiğinden koruma görevi dikkatli yapılmalıdır"], a: 3 },
+  { n: 17, q: "Koruma amiri dikkatini çemberin içine ve önemli kişiye yöneltir, diğerleri tüm çevreyi kapsayacak şekilde tehdide göre bir koruyucu karo düzeni oluşturur. Korumalar sorumluluk alanı 90 derecelik koruma yayından sorumludur. Tehdidin geleceği istikamete göre “V” veya ters “V” şeklinde de düzen alınabilen yaya koruma tekniği, kaç kişiyle yapılan korumadır?", o: ["6 kişiyle yapılan koruma", "5 kişiyle yapılan koruma", "4 kişiyle yapılan koruma", "3 kişiyle yapılan koruma", "2 kişiyle yapılan koruma"], a: 1 },
+  { n: 18, q: "Aşağıdakilerden hangisi kalabalık içindeki kişi tipleri arasında yer almaz?", o: ["İhtiyatlılar", "Tesir altında kalanlar", "Atılganlar", "Desteklemeyenler", "Provokatörler"], a: 2 },
+  { n: 19, q: "Çatışmanın temel nedenlerinden biri aşağıdakilerinden hangisidir?", o: ["İletişimin güçlü olması", "Kaynakların bol olması", "Çıkar çatışması olması", "Kuralların net olması", "Empati kurulması"], a: 2 },
+  { n: 20, q: "Aşağıdakilerden hangisi Hayes'e göre grup olmanın şartlarından birisi değildir?", o: ["Uzun süreli etkileşim", "Grup bilincinin bulunması", "Ortak norm ve değerlerin varlığı", "Ortak amaç birliği", "Üyelerin aynı sosyal sınıftan olması"], a: 4 },
+  { n: 21, q: "Aşağıdakilerinden hangisi grup gelişim aşamaları içinde yer almaz?", o: ["Bekleme aşaması", "Kurallar aşaması", "Oluşum aşaması", "Dağılma aşaması", "Performans aşaması"], a: 0 },
+  { n: 22, q: "Panik halindeki bir kalabalıkta kişilerin en belirgin davranışı aşağıdakilerinden hangisidir?", o: ["Mantıklı karar verme", "Sabırlı hareket etme", "Yardımlaşma", "Bekleme", "Kaçış odaklı davranma"], a: 4 },
+  { n: 23, q: "Aşağıdakilerinden hangisi çatışmaları önleme yöntemlerinden değildir?", o: ["Taraf tutmak", "İletişim kurmak", "Empati yapmak", "Politik yaklaşım", "Uzlaşma"], a: 0 },
+  { n: 24, q: "Aşağıdakilerinden hangisi sosyolojik açıdan kalabalık çeşitlerini içermez?", o: ["Seyirci kalabalık", "Anlamlı kalabalık", "İlgiye dayanmayan kalabalık", "Tesadüfi kalabalık", "Saldırgan kalabalık"], a: 2 },
+  { n: 25, q: "Aşağıdakilerden hangisi toplum psikolojisi bilgisinin özel güvenlik hizmetine katkılarından biri değildir?", o: ["Kalabalık yönetimini kolaylaştırması", "İletişimi güçlendirmesi", "Güvenlik planlamasını desteklemesi", "Adli yetki kazandırması", "Olayları öngörmeye yardımcı olması"], a: 3 },
+  { n: 26, q: "Toplum psikolojisi bilgisi, özel güvenlik görevlisine aşağıdakilerden hangisini kazandırmaz?", o: ["Kalabalıkların olası tepkilerini öngörebilme", "Olayların büyümesini önleyebilme", "İnsan davranışlarını daha iyi anlayabilme", "Vatandaşların haberleşmesini denetleyebilme", "Etkili iletişim kurabilme"], a: 3 },
+  { n: 27, q: "Aşağıdaki kurallardan hangisi devlet güvencesi altındadır?", o: ["Dini kurallar", "Örf ve adetler", "Hukuk kuralları", "Görgü kuralları", "Ahlak kuralları"], a: 2 },
+  { n: 28, q: "Aşağıdakilerin hangisinde iletişim sürecindeki “kişisel mesafe” alanına ilişkin ölçü doğru ifade edilmiştir?", o: ["30–35 cm", "40–80 cm", "80–200 cm", "2–5 metre", "5–10 metre"], a: 1 },
+  { n: 29, q: "“Altı Şapka Düşünme Tekniği”nde bir problemin olumlu yönlerini, fırsatlarını ve yararlarını ön plana çıkaran şapka rengi aşağıdakilerden hangisidir?", o: ["Beyaz", "Siyah", "Kırmızı", "Sarı", "Mavi"], a: 3 },
+  { n: 30, q: "Aşağıdakilerden hangisi problem çözme tekniği olarak değerlendirilebilir?", o: ["Kişiselleştirme", "Balık kılçığı diyagramı", "Ön kabul oluşturma", "Çatışmayı erteleme", "Tek taraflı karar verme"], a: 1 },
+  { n: 31, q: "PUKO döngüsünde “Kontrol Etme” aşamasının temel işlevi aşağıdakilerden hangisidir?", o: ["Problemi herhangi bir inceleme yapmadan uygulamaya geçirmek", "Planlanan uygulamanın sonuçlarını değerlendirmek", "Problemi tamamen göz ardı etmek", "Yalnızca yeni fikirler üretmek", "İletişimi sonlandırmak"], a: 1 },
+  { n: 32, q: "İletişimin meydana geldiği ortamdan etkilenmesi, iletişimin hangi temel özelliğini ortaya koymaktadır?", o: ["İletişimin yalnızca sözlü gerçekleşmesini", "İletişimin bağlamdan bağımsız olmasını", "İletişimin gerçekleştiği koşullardan etkilenmesini", "İletişimin yalnızca bilgi aktarımı olmasını", "İletişimin sürekli olarak tek yönlü gerçekleşmesini"], a: 2 },
+  { n: 33, q: "Özel güvenlik görevlisinin bir olay sırasında hem sakinliğini koruması hem de karşı tarafın duygularını anlayarak hareket etmesi aşağıdaki becerilerden hangisinin birlikte kullanılmasını gerektirir?", o: ["Emir verme ve yönlendirme", "Empati ve öz denetim", "Resmî yazışma ve raporlama", "Fiziksel müdahale ve kontrol", "Yetki kullanımı ve denetim"], a: 1 },
+  { n: 34, q: "Bir kişi arkadaşının yaşadığı üzüntü nedeniyle kendisi de aynı derecede üzülmeye başlar. Bu durum aşağıdaki iletişim kavramlarından hangisine bir örnek teşkil eder?", o: ["Empati", "Sempati", "Aktif dinleme", "Kodlama", "Geri bildirim"], a: 1 },
+  { n: 35, q: "Empati kurma aşamasında, bir kişinin karşısındakinin duygularını anlamasına rağmen anladığını ifade edememesi empatinin hangi boyutunun eksik kaldığına işaret eder?", o: ["Duygusal algılama", "Kendini ifade etme", "Geri bildirim verme", "Rol değiştirme", "İkna etme"], a: 2 },
+  { n: 36, q: "Bir özel güvenlik görevlisinin görev sırasında karşısındaki kişinin sözlerini dinlemek yerine sürekli kendi düşüncelerini doğru kabul ederek hareket etmesi, hangi iletişim engeliyle doğrudan ilişkilidir?", o: ["Benmerkezcilik", "Kişisel mesafe", "Geri bildirim", "Veri toplama", "Beyin fırtınası"], a: 0 },
+  { n: 37, q: "“Seni anlamak istiyorum ve yardımcı olmaya çalışıyorum” duygusunun hâkim olduğu iletişim dili aşağıdakilerden hangisidir?", o: ["Sen dili", "Ben dili", "Eleştiri dili", "Savunucu dil", "Yardımcı dil"], a: 1 },
+  { n: 38, q: "Aşağıdakilerden hangisi dinlemenin önündeki engellerden biri değildir?", o: ["Özdeşleştirme", "Sakin olma", "Derin düşüncelere dalma", "Akıl okuma", "Karşılaştırma"], a: 1 },
+  { n: 39, q: "Aşağıdakilerden hangisi etkili bir iletişimin önündeki engellerden biri değildir?", o: ["Benmerkezcilik", "Ön kabuller", "Duyarlılık", "Alınganlık", "Kararsızlık"], a: 2 },
+  { n: 40, q: "Narkotik maddelerin sınıflandırılmasına göre aşağıdakilerden hangisi Merkezi Sinir Sistemini Uyaranlar sınıfında yer almaz?", o: ["Amfetamin", "Kokain", "Esrar", "Ecstasy", "Captagon"], a: 2 },
+  { n: 41, q: "Baz morfinin asetik anhidrit maddesi ile çeşitli kimyasal işlem ve süreçlerden geçirilmesiyle elde edilen narkotik madde aşağıdakilerden hangisidir?", o: ["Eroin", "Skunk", "Esrar", "Kokain", "Mescalin (Peyote Kaktüsü)"], a: 0 },
+  { n: 42, q: "Aşağıdakilerden hangisi B sınıfı yangınlara örnek olarak verilemez?", o: ["Doğalgaz", "Mazot", "Benzin", "Tiner", "Alkol"], a: 0 },
+  { n: 43, q: "Metal yangınlarını kapsayan yangın sınıfı hangi harf ile sembolize edilir?", o: ["A", "C", "B", "F", "D"], a: 4 },
+  { n: 44, q: "Aşağıdakilerden hangisi katı yanıcı maddeler içerisinde yer almaz?", o: ["Alüminyum", "Kömür", "Odun", "Kumaş", "Kağıt"], a: 0 },
+  { n: 45, q: "Afet ve acil durumlara etkin bir müdahale amacıyla afet öncesi yapılan her türlü çalışmalara ne denir?", o: ["Hazırlık", "Müdahale", "İyileştirme", "Tahliye", "Kurtarma"], a: 0 },
+  { n: 46, q: "Aşağıdakilerden hangisi Türk Standartlarına göre bir yangın sınıfı değildir?", o: ["E sınıfı yangınlar", "A sınıfı yangınlar", "C sınıfı yangınlar", "D sınıfı yangınlar", "B sınıfı yangınlar"], a: 0 },
+  { n: 47, q: "Yanan ürünleri soğutma etkisiyle söndüren ve ıslanmadan dolayı tekrar yanmasını engelleyen söndürme maddesi hangisidir?", o: ["Karbondioksit", "Halojen", "Kuru kimyevi toz", "Kum", "Su"], a: 4 },
+  { n: 48, q: "Yangın oluşum aşamalarında aşağıdakilerden hangisi ikinci sıradadır?", o: ["Alev", "Ateş", "Koku", "Duman", "Ses"], a: 3 },
+  { n: 49, q: "Pişirme aletleri içindeki bitkisel ve hayvansal pişirme yağlarının yangınlarını kapsayan yangın sınıfı hangisidir?", o: ["A sınıfı", "B sınıfı", "F sınıfı", "C sınıfı", "D sınıfı"], a: 2 },
+  { n: 50, q: "Erişkinde temel yaşam desteği (kalp masajı) uygulanırken göğüs basısı hızı dakikada kaç bası olacak şekilde yapılmalıdır?", o: ["Dakikada 20 – 40 göğüs basısı", "Dakikada 50 – 70 göğüs basısı", "Dakikada 150 – 180 göğüs basısı", "Dakikada 200 – 250 göğüs basısı", "Dakikada 100 – 120 göğüs basısı"], a: 4 },
+  { n: 51, q: "Yemek yerken aniden fenalaşan bir kişi öksürüyor, konuşabiliyor ve nefes alıp verebiliyorsa; bu durumda ilk yardımcı ne yapmalıdır?", o: ["Bu bir tam tıkanmadır; hemen Heimlich manevrasına (karına bası) başlanmalıdır", "Kişiye hemen su içirilmelidir", "Kişi sırtüstü yatırılıp kalp masajına başlanmalıdır", "Bu bir kısmi tıkanmadır; kişi öksürmeye teşvik edilmeli ve müdahale edilmeden yakından izlenmelidir", "Kişinin sırtına kuvvetlice vurularak öksürmesi engellenmelidir"], a: 3 },
+  { n: 52, q: "Otomatik Eksternal Defibrilatör (OED) cihazının temel amacı nedir?", o: ["Kazazedenin ateşini ölçmek", "Kalbi duran kişiye elektrik şoku vererek kalbin yeniden normal ritmine dönmesine yardımcı olmak", "Kazazedeye oksijen vermek", "Kırık kemikleri tespit etmek", "Kanamayı durdurmak"], a: 1 },
+  { n: 53, q: "Kol veya bacaktaki dış kanamada ilk yardımcının uygulaması gereken öncelikli yöntem hangisidir?", o: ["Kanayan yere temiz bir bezle doğrudan bası uygulamak ve mümkünse bölgeyi kalp seviyesinin üstüne kaldırmak", "Yaraya doğrudan turnike uygulamak", "Kanayan bölgeye tentürdiyot dökmek", "Kazazedeye bol sıvı içirmek", "Yarayı açık bırakıp havalanmasını beklemek"], a: 0 },
+  { n: 54, q: "Cilt rengi solmuş, cildi soğuk ve terli, nabzı hızlı ve zayıf olan (şok belirtileri gösteren) bilinci açık bir kişiye nasıl müdahale edilir?", o: ["Oturur pozisyonda tutmak ve su içirmek", "Yüzüstü yatırmak", "Ayağa kaldırıp yürütmek", "Sırtüstü yatırıp ayaklarını yaklaşık 30 cm yukarı kaldırmak ve üzerini örterek sıcak tutmak", "Başını yukarı kaldırıp yarı oturur pozisyonda tutmak"], a: 3 },
+  { n: 55, q: "Trafik kazası sonrası araç içinde bilinci açık olan bir kazazede ile karşılaşan ilk yardımcı, ortada yangın veya patlama gibi hayati bir tehlike yokken ne yapmalıdır?", o: ["Kazazedeyi bulunduğu pozisyonda hareketsiz tutmak, baş-boyun-gövde eksenini bozmadan sağlık ekibini beklemek", "Kazazedeyi hemen araçtan çıkarıp yürütmeye çalışmak", "Kazazedeyi rahatlatmak için başını ve boynunu sağa sola çevirmek", "Kazazedeyi ayağa kaldırıp koma pozisyonuna getirmek", "Boynundaki ağrıyı geçirmek için boyun bölgesine masaj yapmak"], a: 0 },
+  { n: 56, q: "Kazazedenin bilinci açık, ciddi bir yaralanması yoksa kendi de yardım edebiliyorsa, iki ilkyardımcı mevcut ise aşağıdaki hangi teknik ile taşıma yapılır?", o: ["Sırtta taşıma yöntemi (denk kayışı)", "Omuzda taşıma yöntemi (itfaiyeci yöntemi)", "Kucakta taşıma yöntemi (önde beşik yöntemi)", "Altın beşik yöntemi (iki kişi ile ellerinin üzerinde taşıma)", "Sürükleme yöntemi"], a: 3 },
+  { n: 57, q: "Fabrika bahçesinde bir işçinin kolundan fışkırır tarzda kan geldiğini gören özel güvenlik görevlisinin yapması gereken ilk yardım uygulaması aşağıdakilerden hangisidir?", o: ["Yarayı hemen musluk suyu ile yıkar", "Kanayan yere sıcak uygulama yapılır", "Kanayan yere doğrudan baskı yapar", "Kanayan kolu yukarı kaldırır", "Kanamanın kendiliğinden durmasını bekler"], a: 2 },
+  { n: 58, q: "Kol veya bacakta kırık şüphesi olan bir kazazedeye ilk yardımda ne yapılmalıdır?", o: ["Kırık bölgeyi düzeltmek için çekiştirmek", "Kazazedeyi hemen ayağa kaldırıp yürütmek", "Kırık bölgeye masaj yapmak", "Kırık kemiği yerine oturtmaya çalışmak", "Kırık bölgeyi bulunduğu şekilde, hareketsiz (sabit) hale getirmek (tespit)"], a: 4 },
+  { n: 59, q: "Aniden yere düşüp kasılmaya başlayan, kol ve bacaklarını istemsizce hareket ettiren (nöbet geçiren) bir kişiye ilk yardımda ne yapılmalıdır?", o: ["Kişinin kollarını ve bacaklarını sıkıca tutup kasılmasını engellemeye çalışılır", "Kişinin ağzına kaşık, mendil veya parmak sokarak dilini ısırması önlenir", "Kişi hemen ayağa kaldırıp yürütülür", "Kişi, yüzüne su döküp tokat atarak ayıltmaya çalışılır", "Çevredeki sert/tehlikeli cisimler uzaklaştırılır, başının altına yumuşak bir şey koyulur ve nöbetin kendiliğinden geçmesi beklenir"], a: 4 },
+  { n: 60, q: "Patlayıcı ve narkotik maddelere ait iz kalıntılarını tespit eden cihaz aşağıdakilerden hangisidir?", o: ["İz detektörü", "El tipi metal detektör", "Bomba arama köpeği", "X-Ray cihazı", "Alkolmetre cihazı"], a: 0 },
+  { n: 61, q: "El tipi metal arama detektörleri aranan kişiye ne mesafede tutulmalıdır?", o: ["0 cm", "80 cm – 100 cm", "45 cm – 60 cm", "15 cm – 20 cm", "2,5 cm – 7,5 cm"], a: 4 },
+  { n: 62, q: "X-Ray cihazından içerisinde sadece inorganik maddeler bulunan bir çanta geçirildiğinde izleme ekranına yansıyan renk aşağıdakilerden hangisi olmalıdır?", o: ["Siyah renk tonları", "Turuncu renk tonları", "Yeşil renk tonları", "Kırmızı renk tonları", "Mavi renk tonları"], a: 4 },
+  { n: 63, q: "Biometrik Kontrollü Geçiş Sistemlerinin kullandığı parametreler açısından aşağıdakilerden hangisi sağlıklı bir ölçüt sayılamaz?", o: ["El ve parmak geometrisi", "Retina analizi", "Ses analizi", "Boy analizi", "Yüz geometrisi"], a: 3 },
+  { n: 64, q: "Aşağıda verilenlerden hangisi X-Ray cihazına ait bir bileşendir?", o: ["Dozimetre", "Kamera", "Sandalye", "Kurşun vinil perdeler", "Valiz"], a: 3 },
+  { n: 65, q: "Aşağıdakilerden hangisi kontrol noktasında bulunması gereken özel güvenlik görevlileri arasında yer almaz?", o: ["Kontrol nokta sorumlusu", "Yönlendirme görevlisi", "Kontrol görevlisi", "İzleme görevlisi", "Koruma görevlisi"], a: 4 },
+  { n: 66, q: "Aşağıdakilerden hangisi özel güvenlik izni verilen yerlerde yapılan devriyenin görevleri arasında yer almaz?", o: ["Önleyici görevleri", "Takip görevleri", "Koruyucu görevleri", "Yardım görevleri", "Adli görevleri"], a: 1 },
+  { n: 67, q: "Aşağıdakilerden hangisi devriye yöntemleri arasında sayılamaz?", o: ["Rutin (olağan) devriye", "Planlı devriye", "Dairesel devriye", "Geri dönüşlü devriye", "Kombine devriye"], a: 1 },
+  { n: 68, q: "Aşağıdakilerden hangisinde özel güvenlik görevlilerinin 5188 Sayılı Özel Güvenlik Hizmetlerine Dair Kanunun 7. maddesi kapsamında kimlik sorma yetkisi yoktur?", o: ["Cenaze törenlerinde", "Hava meydanlarında", "Konserlerde", "Toplantılarda", "Alışveriş merkezlerinde"], a: 4 },
+  { n: 69, q: "Aşağıdakilerden hangisi özel güvenlik görevlilerinin kullanacağı yetkiler arasında yer almaz?", o: ["Kimlik sormak", "Şüphelileri yakalamak", "Olay yeri çevre emniyeti almak", "Delilleri muhafaza etmek", "Parmak izi ve fotoğraf almak"], a: 4 },
+  { n: 70, q: "Devriye öncesi görev alanı, personel ve muhtemel olaylar hakkında bilgi edinerek fikren ve ruhen göreve hazırlanma aşağıdakilerden hangisidir?", o: ["Fiziksel hazırlık", "Teknik hazırlık", "Zihinsel hazırlık", "Psikolojik hazırlık", "İdari hazırlık"], a: 3 },
+  { n: 71, q: "Spor müsabakalarında girişte arama yapan özel güvenlik görevlileri hangi tür görevlerini yerine getirirler?", o: ["Özel görev", "Önleyici görev", "İdari görev", "Adli görev", "Siyasi görev"], a: 1 },
+  { n: 72, q: "Aşağıdakilerden hangisi olay yerinden elde edilen fiziksel bulgular arasında yer almaz?", o: ["Bıçak", "Kıl", "Silah", "Kovan", "Sopa"], a: 1 },
+  { n: 73, q: "Aşağıdaki şıklardan hangisi 6222 sayılı Kanun kapsamında spor alanları içerisine sokulması yasak maddeler arasında yer almaz?", o: ["Çakı", "Cep telefonu", "Meşale", "Maytap", "Alkollü içecek"], a: 1 },
+  { n: 74, q: "Aşağıdakilerden hangisi düzenlenecek bir konserde çalışan özel güvenlik görevlilerinin yapması gereken görevler arasında yer almaz?", o: ["Konser için gelenlerin konser esnasında ezilmelerini önleyecek tedbirleri alırlar", "Konser için gelenlerin sahneye çıkmasını önleyecek tedbirleri alırlar", "Konser için gelenlerin giriş noktaları dışında başka yerlerden girmelerine engel olurlar", "Konser için gelenlerin biletlerini ve kimliklerini kontrol ederler", "Konser için gelenlerin üstünü elle ararlar"], a: 4 },
+  { n: 75, q: "Kontrol noktalarının amacı korunan yerin güvenliğini olumsuz yönde etkileyecek her türlü tehlikeyi engellemektir. Bu doğrultuda, aşama aşama kontrol noktaları oluşturulur. Aşağıdakilerden hangisi genellikle bina, tesis girişinde oluşturulan kişilerin ve eşyaların kontrolünün yapıldığı kontrol noktası aşamasıdır?", o: ["Dış halka", "Yan halka", "İç halka", "En dış halka", "Orta halka"], a: 4 },
+  { n: 76, q: "Risk analizi sürecinin doğru sıralaması aşağıdakilerden hangisidir?", o: ["Risklerin değerlendirilmesi - Risklerin belirlenmesi - Kontrol tedbirlerinin kaldırılması", "Kontrol tedbirlerinin alınması - Risklerin belirlenmesi - Risklerin değerlendirilmesi", "Risklerin belirlenmesi - Risklerin değerlendirilmesi - Önem sırasına göre kontrol altına alınması", "Güvenlik planının hazırlanması - Risklerin belirlenmesi - Tehlikenin ortadan kaldırılması", "Tehlikelerin yok edilmesi - Risklerin belirlenmesi - Güvenlik planının iptal edilmesi"], a: 2 },
+  { n: 77, q: "Aşağıdakilerden hangisi devriye hizmetinin amaçlarından biri değildir?", o: ["Suç işlenmesini önlemek", "Şüphelileri takip etmek ve yakalamak", "Suç delillerini muhafaza altına almak", "Vatandaşlara yardım etmek", "Adli karar verme yetkisini kullanmak"], a: 4 },
+  { n: 78, q: "Aşağıdakilerden hangisi risk analizi ve güvenlik planlaması yapılırken dikkate alınması gereken kriterler arasında yer almaz?", o: ["Güvenlik tedbirleri özel güvenlik görevlilerinin daha rahat görev yapmalarını sağlamalıdır", "Alınacak güvenlik tedbirleri suç işlenmesinin önüne geçilecek şekilde etkin ve caydırıcı olmalıdır", "Kurulacak sistemler güvenlik tedbirleri açısından kullanışlı ve geliştirilebilir olmalıdır", "Güvenlik tedbirleri geliştirilirken maliyetleri uygun olan sistem ve cihazlar tercih edilmelidir", "Güvenlik tedbirleri bireylerin özgürlüklerini sınırlamamalı, günlük yaşantıyı zorlaştırmamalıdır"], a: 0 },
+  { n: 79, q: "Güvenlik planlamasının \"dinamik olması\" neyi ifade eder?", o: ["Güvenlik tedbirlerinin sürekli aynı kalmasını", "Personel sayısının azaltılmasını", "Sistemin ihtiyaçlara göre geliştirilebilir, artırılabilir veya azaltılabilir olmasını", "En pahalı güvenlik sistemlerinin kullanılmasını", "Güvenlik önlemlerinin gizli tutulmasını"], a: 2 },
+  { n: 80, q: "Aşağıdakilerden hangisi devriye hizmetlerinde çalışan özel güvenlik görevlileri tarafından dikkat edilmesi gereken hususlar arasında yer almaz?", o: ["Bölgelerini çok iyi bilmeli, şüpheli durumlara derhal müdahale etmeli", "Çalışan personeli tanımalı, acil çıkış yerlerini çok iyi bilmeli", "Bölgelerinde zaman zaman sivil elbise giyerek şüpheli bireyleri takip etmeli", "Olaylara her an müdahale edecek şekilde dikkatli ve duyarlı olmalı", "Telsiz muhaberesini takip etmeli ve kurallara uygun muhabere yapmalı"], a: 2 },
+  { n: 81, q: "Aşağıdakilerden hangisinde özel güvenlik görevlileri güzergâh boyunca görevli sayılmaz?", o: ["Cenaze törenlerinde", "Kişi koruma hizmeti sırasında", "Para ve değerli eşya naklinde", "Suçüstü halinde şüpheliyi takibinde", "İş yerinden eve gidiş güzergahında"], a: 4 },
+  { n: 82, q: "Korunması stratejik öneme haiz tesisin girişindeki araç kontrol noktasında çalışan bir özel güvenlik görevlisi araçları ile birlikte gelen ziyaretçilerin kontrolünü yapmaktadır. Aşağıdakilerden hangisi özel güvenlik görevlisinin araç kontrol noktasında dikkat etmesi gereken hususlar arasında yer almaz?", o: ["Ziyaretçilerin araçları hidrolik bariyerler, ters kapan, kollu bariyer, sürgülü demir kapı gibi engelleyici ve hız kesiciler ile araç kontrol noktasında durdurulur", "Ziyaretçilerin araç ve sürücü bilgileri önceden özel güvenlik görevlisine bildirilir", "Ziyaretçilerin araçlarında şüpheli bir durum görülmesi halinde, aracın bagajına, torpido bölmesine ve diğer kapalı yerlerine bakılarak kontrol edilir", "Ziyaretçilerin araçları araç altı inceleme kamerası veya araç altı arama aynası gibi cihazlarla kontrol edilip suç unsuru ile karşılaşılması halinde derhal genel kolluğa bilgi verilir", "Araçların giriş ve çıkış yaptığı yerlerden yayaların giriş ve çıkış yapmalarına izin verilmemelidir"], a: 2 },
+  { n: 83, q: "Aşağıdakilerden hangisi özel güvenlik görevlisinin zor kullanma yetkisiyle ilgili doğru bir ifadedir?", o: ["Her durumda kullanılabilir", "Amirden yazılı izin alınmadan kullanılamaz", "Özel güvenlik görevlisinin zor kullanma yetkisi yoktur", "Amaca ulaşacak ölçüde ve son çare olarak kullanılmalıdır", "Şüphe üzerine sınırsız şekilde kullanılabilir"], a: 3 },
+  { n: 84, q: "Aşağıdakilerden hangisi özel güvenlik görevlisinin görev alanı dışında meydana gelen bir olaya müdahalesinde esas alınacak hukuki statüdür?", o: ["Kolluk amiri", "Kamu görevlisi", "Cumhuriyet savcısı", "Vatandaş", "Mülki idare amiri"], a: 3 },
+  { n: 85, q: "4857 sayılı İş Kanunu'na göre, mazeretsiz olarak üst üste kaç gün işe gelmeyen işçinin sözleşmesi işveren tarafından haklı nedenle feshedilebilir?", o: ["1 gün", "Art arda 2 iş günü", "Haftada 2 gün", "Ayda 1 gün", "10 gün"], a: 1 },
+  { n: 86, q: "4857 sayılı İş Kanunu'na göre bir özel güvenlik görevlisine yıllık ücretli izin verilebilmesi için o iş yerinde en az ne kadar süre çalışmış olması gerekir?", o: ["1 ay", "6 ay", "1 yıl", "2 yıl", "Deneme süresi bitince (2 ay)"], a: 2 },
+  { n: 87, q: "Bir üniversite de görevli özel güvenlik görevlisi, rektörün talimatıyla öğrencilerin çantalarını tek tek elle arar. Bu aramanın hukuki geçerliliği nedir?", o: ["Rektör emri olduğu için yasaldır", "Elle arama yapamaz, sadece teknik cihazla kontrol edebilir", "Üniversiteler özerk olduğu için yasaldır", "Sadece sınav günleri yasaldır", "Çanta sahibinin rızası varsa yasaldır"], a: 1 },
+  { n: 88, q: "Özel güvenlik kimlik kartını başkasına kullandıran ya da ateşli silahını görev alanı dışında kullanan özel güvenlik görevlisine uygulanacak yaptırım aşağıdakilerden hangisidir?", o: ["Yalnızca yazılı uyarı cezası verilir ve durumu ilgili kolluk birimine bildirilir", "Yalnızca görevde kullandığı silahı geri alınır ve başka kuruma sevk edilir", "Çalışma izni iptal edilir ve bir daha özel güvenlik alanında görev alamaz", "Bir aylık brüt ücretinden kesinti yapılır ve disiplin kuruluna sevk edilir", "Yalnızca görev yeri değiştirilir ve altı ay boyunca idari takibe alınır"], a: 2 },
+  { n: 89, q: "Koruma ve güvenlik planında aşağıdakilerden hangisi bulunmaz?", o: ["Tesis ve alanların yerleşim planı", "Özel güvenlik uygulama şekli", "Şirket envanter listesi", "Doğalgaz kaçağı ve yangınına karşı alınacak önlemler ve hareket tarzı", "Özel güvenlik sorumlusu ve görevlileri"], a: 2 },
+  { n: 90, q: "Aşağıdakilerden hangisi, Anayasa tarafından garanti altına alınmış temel hak ve özgürlüklerin genel özelliklerinden biri değildir?", o: ["Temel hak ve özgürlükler bütünlük arz eder", "Temel hak ve özgürlükler devredilebilir", "Temel hak ve özgürlükler evrenseldir", "Yaşam hakkı dışındaki haklar, olağanüstü durumlarda veya insan hayatının söz konusu olduğu durumlarda yasayla sınırlandırılabilir", "Başkalarının hak ve özgürlüklerinin başladığı yerde diğerlerinin hak ve özgürlükleri biter"], a: 1 },
+  { n: 91, q: "Aşağıdakilerden hangisi “Özel kanunlar çerçevesinde ve yalnızca belirli bir amaç için kurularak teşkilatlandırılan ve kanunla kendisine verilen görev ve hizmetleri yapan” ifadesiyle tanımlanmıştır?", o: ["Özel Kolluk", "Özel Güvenlik", "Sahil Güvenlik", "Polis", "Jandarma"], a: 0 },
+  { n: 92, q: "Alışveriş merkezinde çalışan bir özel güvenlik görevlisi, görev alanı içerisinde bulunan bir çantayı emanete alır, bir süre sonra müracaatta bulunan bir kişi düşürmek suretiyle çantasını kaybettiğini bildirir. Söz konusu çantanın müracaatçı kişiye ait olduğu anlaşıldıktan sonra özel güvenlik görevlisi çantayı sahibine iade ederken aşağıdakilerden hangi tutanağı tutmalıdır?", o: ["Tebliğ-Tebellüğ Tutanağı", "El Koyma Tutanağı", "Muhafaza Altına Alma Tutanağı", "Görgü Tespit Tutanağı", "Teslim-Tesellüm Tutanağı"], a: 4 },
+  { n: 93, q: "Özel güvenlik görevlileri, yakalama sonrasında kişilerin eşyalarına el koyarsa aşağıdakilerden hangisini yapmalıdır?", o: ["İmha eder", "İşverene teslim eder", "Kendisince tutar", "Genel kolluğa teslim eder", "Savcıya gönderir"], a: 3 },
+  { n: 94, q: "Kamu güvenliğine, kamu düzenine ya da kişinin vücut veya hayatına yönelik var olan bir tehlikenin giderilmesi için, denetim altına alınması gereken veya suç işlediği yönünde hakkında kuvvetli iz, eser, emare ve delil bulunan kişinin özgürlüğünün geçici olarak ve fiilen kısıtlanarak denetim altına alınması işlemi aşağıdakilerden hangisidir?", o: ["Muhafaza altına alma", "Gözaltına alma", "Yakalama", "Tutuklama", "İfade alma"], a: 2 },
+  { n: 95, q: "Aşağıdakilerden hangisi özel güvenlik görevlilerinin yetkilerinden değildir?", o: ["Genel kolluk kuvvetlerine bildirmeksizin aramalar sırasında suç teşkil eden veya delil olabilecek ya da suç teşkil etmemekle birlikte tehlike doğurabilecek eşyayı emanete alma", "Terkedilmiş ve bulunmuş eşyayı emanete alma", "Hava meydanı, liman, gar, istasyon ve terminal gibi toplu ulaşım tesislerinde kimlik sorma, duyarlı kapıdan geçirme, bu kişilerin üstlerini detektörle arama, eşyaları X-Ray cihazından veya benzeri güvenlik sistemlerinden geçirme", "Yangın, deprem gibi tabii afet durumlarında ve imdat istenmesi halinde görev alanındaki işyeri ve konutlara girme", "Kişinin vücudu veya sağlığı bakımından mevcut bir tehlikeden korunması amacıyla yakalama"], a: 0 },
+  { n: 96, q: "5188 Sayılı Özel Güvenlik Hizmetlerine Dair Kanun’un 3.maddesinde “…… geçici veya acil hallerde komisyon kararı aranmaksızın, valilik tarafından özel güvenlik izni verilebilir.” şeklinde düzenleme mevcuttur. Aşağıdakilerden hangisi veya hangileri bu kapsamdadır? I-Sahne Gösterileri II-Konserler III-Para ve Değerli Eşya Nakli", o: ["I, II ve III", "Yalnız III", "Yalnız I ve II", "Yalnız I ve III", "Yalnız I"], a: 0 },
+  { n: 97, q: "Alışveriş merkezinde çalışan bir özel güvenlik görevlisi, ziyaretçinin çantasını X-Ray cihazına koyduğunu ve çantanın X-Ray cihazından geçtiği esnada silah olduğunu görür. Bu durumda, özel güvenlik görevlisinin yapması gereken nedir?", o: ["Çantanın çıkışından sonra çantayı açıp silahı aldıktan sonra silahı kontrol eder", "Çantayı o haliyle kendisine verir", "Hemen X-Ray cihazını durdurup çanta cihazdayken ziyaretçiye silahın ruhsatını göstermesini ister", "Çanta X-Ray cihazından çıktıktan sonra ziyaretçiye geri verilip ruhsatın olup olmadığını sorar", "Silah ziyaretçinin üstünde olmadığı ve çantasında bulunduğu için hiçbir şey yapmaz"], a: 2 },
+  { n: 98, q: "Bir özel güvenlik görevlisi, görevli olduğu fabrikada bir hırsızlık suçunun işlendiğini görmüş ancak bunu yetkili genel kolluğa bildirmemiştir. Buna göre, özel güvenlik görevlisine 5188 sayılı Kanun kapsamında uygulanması gereken özel güvenlik alanında görev alamama cezasının süresi aşağıdakilerden hangisidir?", o: ["Altı ay", "Süresiz", "Beş yıl", "Bir ay", "Bir yıl"], a: 4 },
+  { n: 99, q: "Özel güvenlik görevlilerinin yakalama yetkisinin sınırları dikkate alındığında, aşağıdaki durumlardan hangisinde yapılan yakalama hürriyetten yoksun kılma suçunu oluşturur?", o: ["Suçüstü halinde şüphelinin kaçma ihtimaline karşı yakalanması", "Çevreye ve kendine zarar veren şahsın engellenmek için kelepçelenmesi", "Görev alanı içinde hırsızlık yapıp kaçan kişiyi, takibi bırakmayarak görev alanının hemen yan sokağında yakalanması", "Hırsızlık yaptığı iddiasına dayanarak kişinin yakalanıp kelepçelenmesi", "Vücut bütünlüğü bakımından ağır bir tehlike altında olan mağduru korumak amacıyla saldırganın etkisiz hale getirilmesi"], a: 3 },
+  { n: 100, q: "Özel güvenlik görevlilerinin görev alanında meydana gelen bir olayda ilk yapması gereken işlem aşağıdakilerden hangisidir?", o: ["Şüpheliyi dövmek", "Olay yerini terk etmek", "Olay yerini korumak", "Basına bilgi vermek", "Tanıkları göndermek"], a: 2 }
+];
+
+const silahQuestions = [
+  { n: 1, q: "Ateşli silahların temizliğinde harbi aletinin kullanım amacı aşağıdakilerden hangisidir?", o: ["Namlu kısmının içinde bulunan yiv ve setleri temizlemek", "Gövdenin iç kısmındaki kızakları temizlemek", "Şarjör yuvasını temizlemek", "Kovan atma boşluğunu temizlemek", "Horoz, iğne ve tetik gibi elle ulaşılması zor parçaları temizlemek"], a: 0 },
+  { n: 2, q: "Özel güvenlik görevlisi atış yapmadan önce namlu içerisindeki toz, kurum, nem varsa temizler. Sürgü kızak yerleri yağlı bir bezle silinerek sürgünün daha rahat hareketini sağlar. Özel güvenlik görevlisinin yaptığı bu bakım, hangi bakım türüne girer?", o: ["Atış öncesi bakım", "Atış sonrası bakım", "Değişik iklim şartlarında bakım", "Haftalık bakım", "Yıllık bakım"], a: 0 },
+  { n: 3, q: "Aşağıdakilerden hangisi Rampa’nın tanımıdır?", o: ["Atış seçici mandal tertibatını üzerinde bulunduran parça", "İçerisine fişeklerin yerleştirildiği metal gövde", "Tabancayı kavramaya, elle tutmaya yarayan bölüm", "Namlu içindeki oyuklar", "Fişeğin şarjörden fişek yatağına geçerken tırmandığı yer"], a: 4 },
+  { n: 4, q: "Aşağıdakilerden hangisi iyi bir atıcıda bulunması gereken özelliklerden biri değildir?", o: ["Silahı güvenli kullanmak", "Silahı tanımak", "Silahını kanunsuz kullanmak", "Hedefi vurmak", "Silahının bakımını yapmak"], a: 2 },
+  { n: 5, q: "Tabanca ile yapılan atışlarda tetik çekildiği halde fişek ateşlenmiyorsa, aşağıdaki arızalardan hangisi olabilir?", o: ["Gerdel yayı arızası sebebiyle ateşleme gerçekleşmemiştir", "Arpacığın arızası sebebiyle ateşleme gerçekleşmemiştir", "Gez arızası sebebiyle ateşleme gerçekleşmemiştir", "Namlu arızası sebebiyle ateşleme gerçekleşmemiştir", "İğne kırılması arızası sebebiyle ateşleme gerçekleşmemiştir"], a: 4 },
+  { n: 6, q: "Aşağıdakilerden hangisinde tabancalarda bulunan ana emniyet sistemleri birlikte ve doğru şekilde verilmiştir?", o: ["Emniyet mandalı / Kabza emniyeti / Şarjör emniyeti", "Horoz emniyeti / İkaz pimi emniyeti / İğne emniyet sistemi", "Emniyet mandalı / İkaz pimi emniyeti / İğne emniyet sistemi", "Kabza emniyeti / Şarjör emniyeti / Horoz emniyeti", "İğne emniyet sistemi / Şarjör emniyeti / İkaz pimi emniyeti"], a: 0 },
+  { n: 7, q: "Aşağıdakilerden hangisi 6136 sayılı yasaya göre ruhsata tabi tutulmamıştır?", o: ["Yivli av tüfekleri", "Yivsiz av tüfekleri", "Toplu tabancalar", "Yarı otomatik silahlar", "Tam otomatik silahlar"], a: 1 },
+  { n: 8, q: "Aşağıdakilerden hangisi fişeğin bölümleri arasında değildir?", o: ["Çekirdek", "Kovan", "Barut", "Kapsül", "Sevk"], a: 4 },
+  { n: 9, q: "Atış poligonunda eğitim atışına giden silahlı özel güvenlik görevlisi, atış esnasında silahı tutukluk yapması durumunda aşağıdakilerden hangisini yaparsa poligon emniyet kurallarına uygun hareket etmiş olur?", o: ["Tutukluğu kendisi giderip atışa devam etmeli", "Atış yaptığı eli ile silahını hedefte olacak şekilde tutup diğer elini havaya kaldırarak atış nezaretçisinin komutunu beklemesi", "Tutukluğu gidermesi için dönüp silahını atış nezaretçisine vermesi", "Şarjörünü çıkarıp doldur boşalt yaparak tutukluğu gidermeye çalışması", "Şarjörü çıkarıp mermileri de şarjörden boşaltarak atış nezaretçisini beklemesi"], a: 1 },
+  { n: 10, q: "Silah emniyet mandalının amacı aşağıdakilerden hangisidir?", o: ["Horozu kilitlemek", "Sürgüyü sabitlemek", "Şarjör boşaltmak", "Tetiği işlevsiz hale getirerek kazara ateşlemeyi önlemek", "Namlu içinde fişek olup olmadığını göstermek"], a: 3 },
+  { n: 11, q: "Poligonda eğitim atışına giden silahlı özel güvenlik görevlisi, aşağıdakilerden hangisini yaparsa poligon emniyet kurallarına uygun hareket etmiş olur?", o: ["Atış hattına girdiği andan itibaren atış nezaretçisinin komutları ile hareket etmesi", "Hazırlık hattında silahına dolduruş yapması", "Silahı incelemek amacı ile hedef dışında başka yönlere doğrultması", "Silahı incelemek amacı ile söküp takması", "Atış hattında sıradaki diğer atıcılardan bir adım önde durması"], a: 0 },
+  { n: 12, q: "Silahın sürgü ve namlusunu gövdeye sabitlemeye yarayan aynı zamanda şarjörde fişek bittiğinde sürgünün geride kalmasını sağlayan parçanın adı nedir?", o: ["Tetik", "Tetik manivelası", "Kilitleme dişleri", "Sürgü tutucu pimi", "Gerdel yayı"], a: 3 },
+  { n: 13, q: "Aşağıdakilerden hangisi tabanca parçalarından Sürgü (Kapak takımı) üzerinde bulunmaz?", o: ["Arpacık", "Tırnak", "Gez", "Kabze", "Boş kovan atma boşluğu"], a: 3 },
+  { n: 14, q: "Aşağıdakilerden hangisi iç balistiğe etki eden faktörlerden biridir?", o: ["Havanın yoğunluğu", "Havanın ısısı", "Rüzgar", "Fişek çekirdeğinin ağırlığı", "Vuruş açısı"], a: 3 },
+  { n: 15, q: "Aşağıdakilerden hangisi silahın bakım ve temizliği sırasında dikkat etmemiz gereken hususlardan değildir?", o: ["Silah bakımı ve temizliği için uygun bir ortam belirlenmeli ve gerekli güvenlik önlemlerine uyulmalıdır", "Temizlik yapıldıktan sonra silahtaki temizleyici yağ iyice temizlenmelidir", "Paslanma varsa zımpara kullanılmalıdır", "Silahın namlusu içerisinde yağ veya sıvı olmamalı, varsa mutlaka temizlenmelidir", "Koruyucu yağ silaha fazla miktarda uygulanmamalıdır"], a: 2 },
+  { n: 16, q: "“……………... özelliği nedeniyle öldürücü, yakıcı, zehirleyici, bayıltıcı, göz yaşartıcı vb. etkilere sahip silahlara ……………… silahlar denir.” ifadesindeki noktalı yerlere aşağıdakilerden hangisi gelmelidir?", o: ["Kimyasal - Kimyasal", "Biyolojik - Biyolojik", "Biyolojik - Kimyasal", "Kimyasal - Ateşli", "Biyolojik - Ateşsiz"], a: 0 },
+  { n: 17, q: "Kapsamlı bakım için hangisi doğrudur?", o: ["Elinde silahı bulunduran herkes bu bakımı yapabilir", "Her zaman yapılan bakımdır", "Uzman personel tarafından yapılması gereken bakımdır, gerekli görülen parçaları değiştirilir", "Periyodik olarak yapılan bakımdır", "Bütün parçaların boyanması işlemidir"], a: 2 },
+  { n: 18, q: "Aşağıdakilerden hangisi atış esnasındaki emniyet tedbirlerinden biri değildir?", o: ["Atış hattı ile hedef hattı arasında ve hedef hattı arkasında herhangi bir canlı olmaması sağlanır", "Tüm atışlar atış eğitimcisinin komutları doğrultusunda yapılır", "Atışı bitenler oluşturulacak bir istasyonda eğitmen veya atış nezaretçileri tarafından silah kontrolü yapıldıktan sonra atış alanından çıkarılır", "Silahlar sadece atış hattında komutla doldurulur ve boşaltılır", "Atışı bitenler atış eğitimcisinin komutuna gerek kalmadan, atış hattını geçerek hedeflerini kontrol ederler"], a: 4 },
+  { n: 19, q: "Fişek çekirdeğinin namluyu terk ettikten sonra hedefe varıncaya kadar olan hareketlerini ve bunlara etki eden faktörlerin incelenmesine ne ad verilir?", o: ["Lojistik", "Ekspertiz", "Transkript", "Dış balistik", "Farik mümeyyiz"], a: 3 },
+  { n: 20, q: "Aşağıdakilerden hangisi atıcı tarafından silah sökülürken dikkat edilmesi gereken hususlardan değildir?", o: ["Ustalık gerektiren parçaların sökülmesinden kaçınılır", "Sürgü çekilip bırakılmadan önce, şarjör çıkartılır", "Sürgü çekilip bırakılır, mermi yatağı gözle kontrol edilir", "Zor sökülen parçalar çekiç ve tornavida kullanılarak sökülür", "Silah sökülürken namlusu ölü bir noktaya çevrilir"], a: 3 },
+  { n: 21, q: "Bazı tabancalarda kabzanın gerisinde bulunan ve üzerine basınç yapılmadığı sürece tetiğin çekilmesini engelleyen emniyet sistemi aşağıdakilerden hangisidir?", o: ["Tetik emniyeti", "Horoz emniyeti", "Kabza emniyeti", "Şarjör emniyeti", "Mandal emniyeti"], a: 2 },
+  { n: 22, q: "6136 sayılı Kanuna göre silah ile aşağıdaki yerlerden hangisine girilmez?", o: ["Alışveriş merkezlerine", "Toplantı ve gösteri yürüyüşlerine", "Parklara", "Metrolara", "Otogarlara"], a: 1 },
+  { n: 23, q: "Aşağıdakilerden hangisi gövde (çerçeve)’nin üzerinde bulunan parçalardan biridir?", o: ["İğne namlu çentiği", "Dirsekli kurs", "Arpacık", "Tetik manivelası", "Tırnak"], a: 3 },
+  { n: 24, q: "Aşağıdakilerden hangisi MP5 makinalı tabancanın ana parçalarından değildir?", o: ["Gövde", "Fişek yatağı", "Mekanizma ve yerine getiren yay", "Kabza ve tetik tertibatı", "Dipçik"], a: 1 },
+  { n: 25, q: "Silah kullanımı ile ilgili aşağıdakilerden hangisi genel emniyet kurallarından değildir?", o: ["Ele alınan silah boş olsa dahi daima ölü noktaya çevrilir", "Ele alınan silah sırasıyla önce sürgüsü çekilir, tetik düşürülür, şarjörü çıkartılır, fişek yatağı gözle kontrol edilerek boş olduğundan tamamen emin olunmalıdır", "Ele alınan silah sırasıyla şarjör çıkartılır, sürgü çekilip fişek yatağı gözle kontrol edilerek boş olduğundan emin olunmalıdır", "Silah, zorunlu olmadıkça dolu durumda taşınmamalı", "Ateş etmeye karar verilmedikçe silah asla bir yere yöneltilmemelidir"], a: 1 }
+];
+
+const letters = ["A", "B", "C", "D", "E"];
+let userAnswers = {};
+let isFinished = false;
+let secondsLeft = 150 * 60;
+let timerInterval = null;
+
+function startTimer() {
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    if (isFinished) return;
+    secondsLeft--;
+    if (secondsLeft <= 0) {
+      secondsLeft = 0;
+      finishExam();
+    }
+    const m = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
+    const s = String(secondsLeft % 60).padStart(2, "0");
+    document.getElementById("timer").textContent = `Süre: ${m}:${s}`;
+  }, 1000);
+}
+
+function updateProgress() {
+  const type = document.getElementById("examType").value;
+  const total = type === "silahli" ? 125 : 100;
+  let answered = 0;
+  Object.keys(userAnswers).forEach(k => {
+    if (type === "silahsiz" && k.startsWith("S_")) return;
+    answered++;
+  });
+  document.getElementById("progress").textContent = `${answered} / ${total}`;
+}
+
+function renderExam() {
+  const type = document.getElementById("examType").value;
+  secondsLeft = (type === "silahli" ? 150 : 120) * 60;
+  const container = document.getElementById("quizContainer");
+  container.innerHTML = "";
+
+  const b1 = document.createElement("div");
+  b1.className = "section-banner";
+  b1.textContent = "TEMEL EĞİTİM SORULARI (1 – 100)";
+  container.appendChild(b1);
+
+  temelQuestions.forEach(item => container.appendChild(createCard("T_" + item.n, item)));
+
+  if (type === "silahli") {
+    const b2 = document.createElement("div");
+    b2.className = "section-banner";
+    b2.textContent = "SİLAH BİLGİSİ SORULARI (1 – 25)";
+    container.appendChild(b2);
+    silahQuestions.forEach(item => container.appendChild(createCard("S_" + item.n, item)));
+  }
+
+  updateProgress();
+  if (isFinished) evaluateCards();
+}
+
+function createCard(key, item) {
+  const card = document.createElement("div");
+  card.className = "q-card";
+  card.id = "card_" + key;
+
+  const p = document.createElement("p");
+  p.className = "q-text";
+  p.textContent = `${item.n}. ${item.q}`;
+  card.appendChild(p);
+
+  const optsDiv = document.createElement("div");
+  optsDiv.className = "options";
+
+  item.o.forEach((optText, idx) => {
+    const label = document.createElement("label");
+    label.className = "opt";
+    label.id = `opt_${key}_${idx}`;
+
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = key;
+    radio.value = idx;
+    radio.checked = userAnswers[key] === idx;
+    radio.disabled = isFinished;
+    radio.onchange = () => {
+      userAnswers[key] = idx;
+      updateProgress();
+    };
+
+    const span = document.createElement("span");
+    span.innerHTML = `<strong>${letters[idx]})</strong> ${optText}`;
+
+    label.appendChild(radio);
+    label.appendChild(span);
+    optsDiv.appendChild(label);
+  });
+
+  card.appendChild(optsDiv);
+  const status = document.createElement("div");
+  status.className = "q-status";
+  status.id = "status_" + key;
+  card.appendChild(status);
+  return card;
+}
+
+function evaluateCards() {
+  const type = document.getElementById("examType").value;
+  let tCorrect = 0, tWrong = 0, tEmpty = 0;
+  let sCorrect = 0, sWrong = 0, sEmpty = 0;
+
+  temelQuestions.forEach(item => {
+    const key = "T_" + item.n;
+    const ans = userAnswers[key];
+    document.querySelectorAll(`input[name="${key}"]`).forEach(el => el.disabled = true);
+    document.getElementById(`opt_${key}_${item.a}`).classList.add("correct");
+    const st = document.getElementById("status_" + key);
+
+    if (ans === undefined) {
+      tEmpty++;
+      st.textContent = `Boş bırakıldı • Doğru Cevap: ${letters[item.a]}`;
+      st.style.color = "#64748b";
+    } else if (ans === item.a) {
+      tCorrect++;
+      st.textContent = "Doğru";
+      st.style.color = "#15803d";
+    } else {
+      tWrong++;
+      document.getElementById(`opt_${key}_${ans}`).classList.add("wrong");
+      st.textContent = `Yanlış • Doğru Cevap: ${letters[item.a]}`;
+      st.style.color = "#b91c1c";
+    }
+  });
+
+  if (type === "silahli") {
+    silahQuestions.forEach(item => {
+      const key = "S_" + item.n;
+      const ans = userAnswers[key];
+      document.querySelectorAll(`input[name="${key}"]`).forEach(el => el.disabled = true);
+      document.getElementById(`opt_${key}_${item.a}`).classList.add("correct");
+      const st = document.getElementById("status_" + key);
+
+      if (ans === undefined) {
+        sEmpty++;
+        st.textContent = `Boş bırakıldı • Doğru Cevap: ${letters[item.a]}`;
+        st.style.color = "#64748b";
+      } else if (ans === item.a) {
+        sCorrect++;
+        st.textContent = "Doğru";
+        st.style.color = "#15803d";
+      } else {
+        sWrong++;
+        document.getElementById(`opt_${key}_${ans}`).classList.add("wrong");
+        st.textContent = `Yanlış • Doğru Cevap: ${letters[item.a]}`;
+        st.style.color = "#b91c1c";
+      }
+    });
+  }
+
+  const temelScore = tCorrect * 1;
+  const silahScore = sCorrect * 2;
+  const totalScore = type === "silahli" ? (temelScore + silahScore) : temelScore;
+  const passed = type === "silahli"
+    ? (totalScore >= 120 && temelScore >= 50 && silahScore >= 50)
+    : (temelScore >= 60);
+
+  const grid = document.getElementById("resultGrid");
+  grid.innerHTML = `
+    <div class="stat"><span>Temel Doğru / Yanlış</span><strong>${tCorrect}D / ${tWrong}Y</strong></div>
+    ${type === "silahli" ? `<div class="stat"><span>Silah Doğru / Yanlış</span><strong>${sCorrect}D / ${sWrong}Y</strong></div>` : ""}
+    <div class="stat"><span>Toplam Puan</span><strong>${totalScore} / ${type === "silahli" ? 150 : 100}</strong></div>
+    <div class="stat"><span>Durum</span><strong style="color:${passed ? '#15803d' : '#b91c1c'}">${passed ? 'BAŞARILI' : 'BAŞARISIZ'}</strong></div>
+  `;
+  document.getElementById("resultBox").style.display = "block";
+}
+
+function finishExam() {
+  isFinished = true;
+  clearInterval(timerInterval);
+  evaluateCards();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function resetExam() {
+  userAnswers = {};
+  isFinished = false;
+  document.getElementById("resultBox").style.display = "none";
+  renderExam();
+  startTimer();
+}
+
+renderExam();
+startTimer();
+</script>
+</body>
+</html>
